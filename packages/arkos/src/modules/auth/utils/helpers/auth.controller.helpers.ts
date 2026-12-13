@@ -1,5 +1,5 @@
 import { getArkosConfig } from "../../../../server";
-import { ArkosRequest } from "../../../../types";
+import { ArkosRequest, ArkosRequestHandler } from "../../../../types";
 import AppError from "../../../error-handler/utils/app-error";
 
 /**
@@ -152,3 +152,62 @@ export function toMs(input: number | MsDuration): number {
 
   return value * multipliers[unit];
 }
+
+export const privilegedUserFields = [
+  "isSuperUser",
+  "isStaff",
+  "roles",
+  "role",
+] as const;
+
+function assertNoPrivilegedUserFields(body: any) {
+  const items = Array.isArray(body) ? body : [body];
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const found = privilegedUserFields.filter((field) => field in item);
+    if (found.length)
+      throw new AppError(
+        `You are not allowed to set the following fields: ${found.join(", ")}.`,
+        400,
+        { fields: found },
+        "PrivilegedFieldsNotAllowed"
+      );
+  }
+}
+
+/**
+ * Throws a 400 if the request body contains privilege related fields
+ * (isSuperUser, isStaff, roles, role). Runs before user defined interceptors,
+ * so they can still set these fields deliberately (e.g. assigning a default
+ * role on signup).
+ */
+export const preventPrivilegeEscalation: ArkosRequestHandler = (
+  req,
+  _,
+  next
+) => {
+  assertNoPrivilegedUserFields(req.body);
+  next();
+};
+
+/**
+ * For the generic user routes. Super users may set privilege fields freely,
+ * anyone else is rejected when updating their own record
+ * (PATCH /api/users/:id), or in bulk (PATCH /api/users/many) since the filter
+ * may match their own record.
+ */
+export const preventSelfPrivilegeEscalation: ArkosRequestHandler = (
+  req,
+  _,
+  next
+) => {
+  if (req.user?.isSuperUser) return next();
+
+  const isBulk = req.params?.id === undefined;
+  const isSelf =
+    req.user?.id !== undefined &&
+    String(req.params?.id) === String(req.user.id);
+
+  if (isBulk || isSelf) assertNoPrivilegedUserFields(req.body);
+  next();
+};

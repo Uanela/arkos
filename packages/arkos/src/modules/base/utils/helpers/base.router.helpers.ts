@@ -26,6 +26,7 @@ import { IArkosRouter } from "../../../../utils/arkos-router/types";
 import { UserArkosConfig } from "../../../../utils/define-config";
 import ExitError from "../../../../utils/helpers/exit-error";
 import modelOpenAPIGenerator from "../model-openapi-generator";
+import { preventSelfPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 import { getPrismaInstance } from "../../../../utils/helpers/prisma.helpers";
 
 export function setupRouters(
@@ -231,6 +232,7 @@ export function setupRouters(
           prismaQueryOptions as PrismaQueryOptions<any>,
           "updateMany"
         ),
+        ...(modelNameInKebab === "user" ? [preventSelfPrivilegeEscalation] : []),
         ...processMiddleware(interceptors?.beforeUpdateMany),
         controller.updateMany,
         ...processMiddleware(interceptors?.afterUpdateMany),
@@ -303,6 +305,7 @@ export function setupRouters(
           prismaQueryOptions as PrismaQueryOptions<any>,
           "updateOne"
         ),
+        ...(modelNameInKebab === "user" ? [preventSelfPrivilegeEscalation] : []),
         ...processMiddleware(interceptors?.beforeUpdateOne),
         controller.updateOne,
         ...processMiddleware(interceptors?.afterUpdateOne),
