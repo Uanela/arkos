@@ -2,6 +2,7 @@ import "./utils/helpers/arkos-config.helpers"; // just to trigger loading of ark
 import express from "express";
 import setupApp from "./utils/setup-app";
 import { Arkos } from "./types/arkos";
+import UnvalidatedRoutesRegistry from "./utils/arkos-router/unvalidated-routes-registry";
 import initializeApp, { addGlobalErrorHandler } from "./utils/initialize-app";
 import { Express } from "express";
 import { logAppStartup } from "./server";
@@ -74,6 +75,7 @@ export function arkos(): Arkos {
     await Promise.all([loadPrismaModule(), loadAllModuleComponents()]);
     let _app = initializeApp(app);
     _app = addGlobalErrorHandler(_app);
+    UnvalidatedRoutesRegistry.warn();
 
     if (process.env.CLI_COMMAND) await runtimeCliCommander.handle();
     return _app;

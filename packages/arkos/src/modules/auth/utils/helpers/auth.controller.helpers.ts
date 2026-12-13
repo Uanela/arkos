@@ -160,11 +160,14 @@ export const privilegedUserFields = [
   "role",
 ] as const;
 
-function assertNoPrivilegedUserFields(body: any) {
+function assertNoPrivilegedUserFields(
+  body: any,
+  fields: readonly string[] = privilegedUserFields
+) {
   const items = Array.isArray(body) ? body : [body];
   for (const item of items) {
     if (!item || typeof item !== "object") continue;
-    const found = privilegedUserFields.filter((field) => field in item);
+    const found = fields.filter((field) => field in item);
     if (found.length)
       throw new AppError(
         `You are not allowed to set the following fields: ${found.join(", ")}.`,
@@ -191,23 +194,27 @@ export const preventPrivilegeEscalation: ArkosRequestHandler = (
 };
 
 /**
- * For the generic user routes. Super users may set privilege fields freely,
- * anyone else is rejected when updating their own record
- * (PATCH /api/users/:id), or in bulk (PATCH /api/users/many) since the filter
- * may match their own record.
+ * For the generic user routes, super users may set privilege fields freely.
+ * Anyone else:
+ * - cannot set any privilege field on their own record (PATCH /users/:id) or
+ *   in bulk (PATCH /users/many), since the filter may match their own record;
+ * - cannot make anyone a super user, nor create one (POST /users, /users/many).
  */
-export const preventSelfPrivilegeEscalation: ArkosRequestHandler = (
+export const preventUserPrivilegeEscalation: ArkosRequestHandler = (
   req,
   _,
   next
 ) => {
   if (req.user?.isSuperUser) return next();
 
+  const isUpdate = req.method === "PATCH";
   const isBulk = req.params?.id === undefined;
   const isSelf =
     req.user?.id !== undefined &&
     String(req.params?.id) === String(req.user.id);
 
-  if (isBulk || isSelf) assertNoPrivilegedUserFields(req.body);
+  if (isUpdate && (isBulk || isSelf)) assertNoPrivilegedUserFields(req.body);
+  else assertNoPrivilegedUserFields(req.body, ["isSuperUser"]);
+
   next();
 };

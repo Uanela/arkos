@@ -55,16 +55,19 @@ type RouterMethodHandler<T> = IRouterHandler<T> &
         | ZodSchema
         | (new (...args: any[]) => object)
         | false
+        | null
         | undefined = any,
       TBody extends
         | ZodSchema
         | (new (...args: any[]) => object)
         | false
+        | null
         | undefined = any,
       TParams extends
         | ZodSchema
         | (new (...args: any[]) => object)
         | false
+        | null
         | undefined = any,
     >(
       config: ArkosRouteConfig<TQuery, TBody, TParams>,
@@ -92,16 +95,19 @@ type RouterMethodHandler<T> = IRouterHandler<T> &
         | ZodSchema
         | (new (...args: any[]) => object)
         | false
+        | null
         | undefined = any,
       TBody extends
         | ZodSchema
         | (new (...args: any[]) => object)
         | false
+        | null
         | undefined = any,
       TParams extends
         | ZodSchema
         | (new (...args: any[]) => object)
         | false
+        | null
         | undefined = any,
     >(
       config: ArkosRouteConfig<TQuery, TBody, TParams>,
@@ -140,16 +146,19 @@ export type ArkosRouteMethodHandler<T> = {
       | ZodSchema
       | (new (...args: any[]) => object)
       | false
+      | null
       | undefined = any,
     TBody extends
       | ZodSchema
       | (new (...args: any[]) => object)
       | false
+      | null
       | undefined = any,
     TParams extends
       | ZodSchema
       | (new (...args: any[]) => object)
       | false
+      | null
       | undefined = any,
   >(
     config: Omit<ArkosRouteConfig<TQuery, TBody, TParams>, "path">,
@@ -178,16 +187,19 @@ export type ArkosRouteMethodHandler<T> = {
       | ZodSchema
       | (new (...args: any[]) => object)
       | false
+      | null
       | undefined = any,
     TBody extends
       | ZodSchema
       | (new (...args: any[]) => object)
       | false
+      | null
       | undefined = any,
     TParams extends
       | ZodSchema
       | (new (...args: any[]) => object)
       | false
+      | null
       | undefined = any,
   >(
     config: Omit<ArkosRouteConfig<TQuery, TBody, TParams>, "path">,
@@ -312,16 +324,19 @@ export type ArkosRouteConfig<
     | ZodSchema
     | (new (...args: any[]) => object)
     | false
+    | null
     | undefined = any,
   TBody extends
     | ZodSchema
     | (new (...args: any[]) => object)
     | false
+    | null
     | undefined = any,
   TParams extends
     | ZodSchema
     | (new (...args: any[]) => object)
     | false
+    | null
     | undefined = any,
 > = {
   /**
@@ -353,12 +368,14 @@ export type ArkosRouteConfig<
    * Request validation configuration using Zod schemas or class constructors.
    *
    * @remarks
-   * - Set to `false` to disable all validation.
+   * - Set to `false` to let all inputs through without validation, or `null` to prohibit all inputs.
    * - Provide an object with `query`, `body`, and/or `params` properties to validate specific parts of the request.
-   * - Each property accepts a Zod schema, a class constructor, or `false` to disable validation for that part.
+   * - Each property accepts a Zod schema, a class constructor, `false` to let that input through without validation, or `null` to prohibit it.
+   * - Leaving a property `undefined` skips validation, unless `validation.strict` is on, where it prohibits the input.
    */
   validation?:
     | false
+    | null
     | {
         query?: TQuery;
         body?: TBody;

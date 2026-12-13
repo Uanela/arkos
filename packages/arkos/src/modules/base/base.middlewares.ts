@@ -314,15 +314,11 @@ export function validateRequestInputs(routeConfig: ArkosRouteConfig) {
         );
       }
 
-      if (strictValidation && !(key in validators))
-        throw Error(
-          `No { validation: { ${key}: ${validatorNameType} } } was found, while using strict validation you will need to pass undefined into ${key} in order to deny any request ${key} input.`
-        );
-
       if (
         key in validators &&
         validators?.[key] !== undefined &&
         validators?.[key] !== false &&
+        validators?.[key] !== null &&
         !isValidValidator(validators[key])
       )
         throw Error(
@@ -334,7 +330,10 @@ export function validateRequestInputs(routeConfig: ArkosRouteConfig) {
     async (req: ArkosRequest, _: ArkosResponse, next: ArkosNextFunction) => {
       for (const key of validatorsKey) {
         const reqInput = Object.keys(req[key] || {}).length > 0;
-        const validator = (validators as any)?.[key];
+        const validator =
+          validators === false || validators === null
+            ? validators
+            : (validators as any)?.[key];
         const notAllowedInputError = new AppError(
           `Request ${key} is not allowed on this route`,
           400,
@@ -342,15 +341,22 @@ export function validateRequestInputs(routeConfig: ArkosRouteConfig) {
           { [key]: req[key] }
         );
 
-        if (
-          ((typeof validators === "boolean" && validators === false) ||
-            validator === false) &&
-          reqInput
-        )
-          throw notAllowedInputError;
+        // null explicitly set -> always prohibit input
+        if (validator === null && reqInput) throw notAllowedInputError;
 
-        if (strictValidation && !validator && reqInput)
+        // strict mode + not declared (or undefined) -> prohibit input
+        if (strictValidation && validator === undefined && reqInput) {
+          if (process.env.NODE_ENV !== "production")
+            notAllowedInputError.meta = {
+              ...notAllowedInputError.meta,
+              hint: `Validation is strict and no validator was set for req.${key} on this route. Add a validator, or false to let it through unvalidated, under { validation: { ${key}: ... } } for this route, or remove { validation: { strict: true } } from your arkos config. See https://www.arkosjs.com/docs/guides/validation/setup#strict-mode`,
+            };
           throw notAllowedInputError;
+        }
+
+        // false explicitly set -> let input through without validating
+        if (validator === false) continue;
+
         if (validator)
           try {
             req[key] = await validatorFn(
