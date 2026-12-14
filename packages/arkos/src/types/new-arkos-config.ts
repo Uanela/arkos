@@ -1014,7 +1014,7 @@ export type ArkosConfig = {
     };
   };
   /**
-   * Allows to suppress specific warnings emitted by Arkos at startup or runtime.
+   * Allows to customize or suppress specific warnings emitted by Arkos at startup or runtime.
    *
    * @since 1.5.10-beta
    */
@@ -1030,6 +1030,16 @@ export type ArkosConfig = {
        * by the disk folder template.
        */
       suppressUnusedUrlParams?: boolean;
+    };
+    /**
+     * Makes specific warnings show more details instead of the short message.
+     */
+    detailed?: {
+      /**
+       * Lists every route without validation in the warning emitted when
+       * validation is not strict.
+       */
+      unvalidatedRoutes?: boolean;
     };
     /**
      * Suppresses specific warning messages.

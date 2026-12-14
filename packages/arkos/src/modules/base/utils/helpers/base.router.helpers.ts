@@ -26,12 +26,12 @@ import { IArkosRouter } from "../../../../utils/arkos-router/types";
 import { UserArkosConfig } from "../../../../utils/define-config";
 import ExitError from "../../../../utils/helpers/exit-error";
 import modelOpenAPIGenerator from "../model-openapi-generator";
-import { preventUserPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 import { getPrismaInstance } from "../../../../utils/helpers/prisma.helpers";
+import { preventUserPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 
 export function setupRouters(
   router: IArkosRouter,
-  arkosConfig: UserArkosConfig
+  arkosConfig: UserArkosConfig,
 ) {
   if (!getPrismaInstance()) return [];
 
@@ -61,12 +61,12 @@ export function setupRouters(
             layer.path === `api/${path}` ||
             layer.path === `api/${path}/` ||
             layer.path === `/api/${path}/`) &&
-          layer.method.toLowerCase() === method.toLowerCase()
+          layer.method.toLowerCase() === method.toLowerCase(),
       );
     };
 
     const getValidationSchemaOrDto = (
-      key: "create" | "update" | "createMany" | "updateMany"
+      key: "create" | "update" | "createMany" | "updateMany",
     ) => {
       const validationConfigs = arkosConfig?.validation;
       if (validationConfigs?.resolver === "class-validator") {
@@ -87,7 +87,7 @@ export function setupRouters(
         router.use({ path: `/${routeName}` }, customRouter);
       else
         throw ExitError(
-          `ValidationError: The exported router from ${modelNameInKebab}.router.${getUserFileExtension()} is not a valid express Router.`
+          `ValidationError: The exported router from ${modelNameInKebab}.router.${getUserFileExtension()} is not a valid express Router.`,
         );
     }
 
@@ -121,7 +121,9 @@ export function setupRouters(
         if (
           schema &&
           endpointConfig?.validation !== false &&
-          endpointConfig?.validation?.body !== false
+          endpointConfig?.validation !== null &&
+          endpointConfig?.validation?.body !== false &&
+          endpointConfig?.validation?.body !== null
         )
           endpointConfig = {
             ...(endpointConfig || {}),
@@ -141,7 +143,7 @@ export function setupRouters(
               endpointConfig,
               endpoint,
               modelNameInKebab,
-              prismaQueryOptions as PrismaQueryOptions<any>
+              prismaQueryOptions as PrismaQueryOptions<any>,
             ),
           },
         };
@@ -159,11 +161,11 @@ export function setupRouters(
           "",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "createOne"
+          "createOne",
         ),
         ...(modelNameInKebab === "user"
           ? [preventUserPrivilegeEscalation]
@@ -172,7 +174,7 @@ export function setupRouters(
         controller.createOne,
         ...processMiddleware(interceptors?.afterCreateOne),
         sendResponse,
-        ...processMiddleware(interceptors?.onCreateOneError, { type: "error" })
+        ...processMiddleware(interceptors?.onCreateOneError, { type: "error" }),
       );
     }
 
@@ -186,17 +188,17 @@ export function setupRouters(
           "",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "findMany"
+          "findMany",
         ),
         ...processMiddleware(interceptors?.beforeFindMany),
         controller.findMany,
         ...processMiddleware(interceptors?.afterFindMany),
         sendResponse,
-        ...processMiddleware(interceptors?.onFindManyError, { type: "error" })
+        ...processMiddleware(interceptors?.onFindManyError, { type: "error" }),
       );
     }
 
@@ -210,11 +212,11 @@ export function setupRouters(
           "/many",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "createMany"
+          "createMany",
         ),
         ...(modelNameInKebab === "user"
           ? [preventUserPrivilegeEscalation]
@@ -223,7 +225,9 @@ export function setupRouters(
         controller.createMany,
         ...processMiddleware(interceptors?.afterCreateMany),
         sendResponse,
-        ...processMiddleware(interceptors?.onCreateManyError, { type: "error" })
+        ...processMiddleware(interceptors?.onCreateManyError, {
+          type: "error",
+        }),
       );
     }
 
@@ -237,18 +241,22 @@ export function setupRouters(
           "/many",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "updateMany"
+          "updateMany",
         ),
-        ...(modelNameInKebab === "user" ? [preventUserPrivilegeEscalation] : []),
+        ...(modelNameInKebab === "user"
+          ? [preventUserPrivilegeEscalation]
+          : []),
         ...processMiddleware(interceptors?.beforeUpdateMany),
         controller.updateMany,
         ...processMiddleware(interceptors?.afterUpdateMany),
         sendResponse,
-        ...processMiddleware(interceptors?.onUpdateManyError, { type: "error" })
+        ...processMiddleware(interceptors?.onUpdateManyError, {
+          type: "error",
+        }),
       );
     }
 
@@ -262,17 +270,19 @@ export function setupRouters(
           "/many",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "deleteMany"
+          "deleteMany",
         ),
         ...processMiddleware(interceptors?.beforeDeleteMany),
         controller.deleteMany,
         ...processMiddleware(interceptors?.afterDeleteMany),
         sendResponse,
-        ...processMiddleware(interceptors?.onDeleteManyError, { type: "error" })
+        ...processMiddleware(interceptors?.onDeleteManyError, {
+          type: "error",
+        }),
       );
     }
 
@@ -286,17 +296,17 @@ export function setupRouters(
           "/:id",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "findOne"
+          "findOne",
         ),
         ...processMiddleware(interceptors?.beforeFindOne),
         controller.findOne,
         ...processMiddleware(interceptors?.afterFindOne),
         sendResponse,
-        ...processMiddleware(interceptors?.onFindOneError, { type: "error" })
+        ...processMiddleware(interceptors?.onFindOneError, { type: "error" }),
       );
     }
 
@@ -310,18 +320,20 @@ export function setupRouters(
           "/:id",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "updateOne"
+          "updateOne",
         ),
-        ...(modelNameInKebab === "user" ? [preventUserPrivilegeEscalation] : []),
+        ...(modelNameInKebab === "user"
+          ? [preventUserPrivilegeEscalation]
+          : []),
         ...processMiddleware(interceptors?.beforeUpdateOne),
         controller.updateOne,
         ...processMiddleware(interceptors?.afterUpdateOne),
         sendResponse,
-        ...processMiddleware(interceptors?.onUpdateOneError, { type: "error" })
+        ...processMiddleware(interceptors?.onUpdateOneError, { type: "error" }),
       );
     }
 
@@ -335,17 +347,17 @@ export function setupRouters(
           "/:id",
           routerConfig,
           modelNameInKebab,
-          authConfigs
+          authConfigs,
         ),
         addPrismaQueryOptionsToRequest<any>(
           prismaQueryOptions as PrismaQueryOptions<any>,
-          "deleteOne"
+          "deleteOne",
         ),
         ...processMiddleware(interceptors?.beforeDeleteOne),
         controller.deleteOne,
         ...processMiddleware(interceptors?.afterDeleteOne),
         sendResponse,
-        ...processMiddleware(interceptors?.onDeleteOneError, { type: "error" })
+        ...processMiddleware(interceptors?.onDeleteOneError, { type: "error" }),
       );
     }
 
@@ -355,7 +367,7 @@ export function setupRouters(
 
 export function isEndpointDisabled(
   routerConfig: RouterConfig<any>,
-  endpoint: RouterEndpoint | AuthRouterEndpoint | FileUploadRouterEndpoint
+  endpoint: RouterEndpoint | AuthRouterEndpoint | FileUploadRouterEndpoint,
 ): boolean {
   if (!routerConfig?.disable) return false;
 
@@ -366,3 +378,4 @@ export function isEndpointDisabled(
 
   return false;
 }
+

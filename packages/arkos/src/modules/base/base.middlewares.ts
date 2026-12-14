@@ -291,7 +291,7 @@ export function validateRequestInputs(routeConfig: ArkosRouteConfig) {
 
   if ((validators as any) === true)
     throw Error(
-      `Invalid value ${validators} passed to validation option, it can only receive false or object of { query, body, params }.`,
+      `Invalid value ${validators} passed to validation option, it can only receive false, null or object of { query, body, params }.`,
     );
 
   const validatorsKey: ("body" | "query" | "params")[] = [
