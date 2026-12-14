@@ -7,6 +7,7 @@ import {
   PathParams,
 } from "../../types";
 import RouteConfigValidator from "../../route-config-validator";
+import UnvalidatedRoutesRegistry from "../../unvalidated-routes-registry";
 import { applyPrefix, getMiddlewareStack } from ".";
 import { getUserFileExtension } from "../../../helpers/fs.helpers";
 import { getArkosConfig } from "../../../../server";
@@ -206,23 +207,27 @@ For further help see https://www.arkosjs.com/docs/core-concepts/authentication/s
           const route = `${method.toUpperCase()} ${path}`;
 
           if (
-            strictValidation &&
-            (!("validation" in config) ||
-              ("validation" in config &&
-                !config.validation &&
-                config.validation !== undefined))
-          )
-            throw ExitError(
-              "When using strict validation you must either pass { validation: false } in order to explicitly tell that no input will be received, or pass `undefined` for each input type e.g { validation: { query: undefined } } in order to deny the input of given request input."
-            );
-
-          if (
             !validationConfig?.resolver &&
             Object.keys(config.validation || {}).length > 0
           )
             throw ExitError(
               `Trying to pass validators into route ${route} config validation option without choosing a validation resolver under configuration as defineConfig({ validation: { resolver: '' } })`
             );
+
+          const validators = config.validation as any;
+          if (
+            !strictValidation &&
+            validators !== false &&
+            validators !== null &&
+            !(
+              validators &&
+              typeof validators === "object" &&
+              ["body", "query", "params"].every(
+                (key) => validators[key] !== undefined
+              )
+            )
+          )
+            UnvalidatedRoutesRegistry.register(route);
 
           if (config.authentication && !authenticationConfig?.mode)
             throw ExitError(
