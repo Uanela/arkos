@@ -44,7 +44,10 @@ export default async function validateDto<T extends object>(
   const errors = await validate(
     dataDto,
     deepmerge(
-      arkosConfig?.validation?.validationOptions || {},
+      deepmerge(
+        { whitelist: true, forbidNonWhitelisted: true },
+        arkosConfig?.validation?.validationOptions || {}
+      ),
       validationOptions || {}
     )
   );
