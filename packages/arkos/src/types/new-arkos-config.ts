@@ -1008,6 +1008,16 @@ export type ArkosConfig = {
    */
   warnings?: {
     /**
+     * Makes specific warnings show more details instead of the short message.
+     */
+    detailed?: {
+      /**
+       * Lists every route without validation in the warning emitted when
+       * validation is not strict.
+       */
+      unvalidatedRoutes?: boolean;
+    };
+    /**
      * Suppresses specific warning messages.
      */
     suppress?: {

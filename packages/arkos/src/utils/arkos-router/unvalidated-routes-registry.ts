@@ -1,8 +1,6 @@
 import { getArkosConfig } from "../../server";
 import sheu from "../sheu";
 
-const MAX_LISTED_ROUTES = 10;
-
 export default class UnvalidatedRoutesRegistry {
   private static routes = new Set<string>();
 
@@ -26,13 +24,17 @@ export default class UnvalidatedRoutesRegistry {
     )
       return;
 
-    const listed = routes.slice(0, MAX_LISTED_ROUTES).join("\n  - ");
-    const remaining = routes.length - MAX_LISTED_ROUTES;
+    const detailed = config?.warnings?.detailed?.unvalidatedRoutes;
+    let message =
+      "Validation is not strict and some routes have no validation for their request inputs (body, query or params), unvalidated inputs can lead to mass assignment vulnerabilities. Enable { validation: { strict: true } } in your arkos config to prohibit undeclared inputs.";
 
-    sheu.warn(
-      `Validation is not strict and found ${routes.length} route(s) without validation in request inputs (body, query or params), unvalidated inputs can lead to mass assignment vulnerabilities:\n  - ${listed}${
-        remaining > 0 ? `\n  - ...and ${remaining} more` : ""
-      }\nEnable { validation: { strict: true } } or silence this with { warnings: { suppress: { validation: { unvalidatedRoutes: true } } } } in your arkos config.`
-    );
+    if (detailed) {
+      const listed = routes.join("\n  - ");
+      message += `\nRoutes without validation (${routes.length}):\n  - ${listed}`;
+    } else
+      message +=
+        "\nSet { warnings: { detailed: { unvalidatedRoutes: true } } } to see which routes, or silence this with { warnings: { suppress: { validation: { unvalidatedRoutes: true } } } }.";
+
+    sheu.warn(message);
   }
 }
