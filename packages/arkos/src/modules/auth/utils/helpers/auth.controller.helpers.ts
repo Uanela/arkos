@@ -205,13 +205,13 @@ export const preventUserPrivilegeEscalation: ArkosRequestHandler = (
   _,
   next
 ) => {
-  if (req.user?.isSuperUser) return next();
+  const user = (req as ArkosRequest).user;
+  if (user?.isSuperUser) return next();
 
   const isUpdate = req.method === "PATCH";
   const isBulk = req.params?.id === undefined;
   const isSelf =
-    req.user?.id !== undefined &&
-    String(req.params?.id) === String(req.user.id);
+    user?.id !== undefined && String(req.params?.id) === String(user.id);
 
   if (isUpdate && (isBulk || isSelf)) assertNoPrivilegedUserFields(req.body);
   else assertNoPrivilegedUserFields(req.body, ["isSuperUser"]);
