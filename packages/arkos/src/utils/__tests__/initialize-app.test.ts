@@ -17,6 +17,7 @@ jest.mock("../helpers/global.helpers", () => ({
 jest.mock("../../server", () => ({ getArkosConfig: jest.fn() }));
 jest.mock("../helpers/arkos-config.helpers", () => ({
   isAuthenticationEnabled: jest.fn(),
+  getArkosConfig: jest.fn(() => ({})),
 }));
 jest.mock("../../modules/file-upload/file-upload.router", () => ({
   getFileUploadRouter: jest.fn(() => "fileUploadRouter"),

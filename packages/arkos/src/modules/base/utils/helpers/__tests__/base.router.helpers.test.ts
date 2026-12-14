@@ -119,7 +119,7 @@ describe("setupRouters", () => {
     setupRouters(router, {
       validation: { resolver: "zod" },
       authentication: { mode: "static" },
-    });
+    } as any);
 
     const configOf = (method: "post" | "patch", path: string) =>
       (router[method] as jest.Mock).mock.calls.find(

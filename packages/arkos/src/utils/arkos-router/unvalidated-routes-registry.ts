@@ -1,4 +1,4 @@
-import { getArkosConfig } from "../../server";
+import { getArkosConfig } from "../helpers/arkos-config.helpers";
 import sheu from "../sheu";
 
 export default class UnvalidatedRoutesRegistry {

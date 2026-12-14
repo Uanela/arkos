@@ -1,8 +1,10 @@
 import UnvalidatedRoutesRegistry from "../unvalidated-routes-registry";
-import { getArkosConfig } from "../../../server";
+import { getArkosConfig } from "../../helpers/arkos-config.helpers";
 import sheu from "../../sheu";
 
-jest.mock("../../../server", () => ({ getArkosConfig: jest.fn() }));
+jest.mock("../../helpers/arkos-config.helpers", () => ({
+  getArkosConfig: jest.fn(),
+}));
 jest.mock("../../sheu", () => ({
   __esModule: true,
   default: { warn: jest.fn() },
