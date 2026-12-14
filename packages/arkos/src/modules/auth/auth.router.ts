@@ -21,6 +21,7 @@ import ArkosRouter from "../../utils/arkos-router";
 import authOpenAPIGenerator from "./utils/auth-openapi-generator";
 import { AuthRouterEndpoint, RouterConfig } from "../../types/router-config";
 import { getPrismaInstance } from "../../utils/helpers/prisma.helpers";
+import { preventPrivilegeEscalation } from "./utils/helpers/auth.controller.helpers";
 
 const router = ArkosRouter();
 
@@ -147,6 +148,7 @@ export function getAuthRouter(arkosConfig: ArkosConfig) {
         prismaQueryOptions as AuthPrismaQueryOptions<any>,
         "updateMe"
       ),
+      preventPrivilegeEscalation,
       ...processMiddleware(interceptors?.beforeUpdateMe),
       authController.updateMe,
       ...processMiddleware(interceptors?.afterUpdateMe),
@@ -267,6 +269,7 @@ export function getAuthRouter(arkosConfig: ArkosConfig) {
         prismaQueryOptions as AuthPrismaQueryOptions<any>,
         "signup"
       ),
+      preventPrivilegeEscalation,
       ...processMiddleware(interceptors?.beforeSignup),
       authController.signup,
       ...processMiddleware(interceptors?.afterSignup),

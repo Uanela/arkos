@@ -1182,7 +1182,7 @@ describe("Express Middleware Functions", () => {
         );
       });
 
-      it("should throw error in strict mode when not all validator keys are present", () => {
+      it("should not throw in strict mode when not all validator keys are present", () => {
         jest.requireMock("../../../server").getArkosConfig.mockReturnValue({
           validation: {
             resolver: "zod",
@@ -1198,9 +1198,7 @@ describe("Express Middleware Functions", () => {
 
         expect(() =>
           validateRequestInputs({ validation: validators } as any)
-        ).not.toThrow(
-          "No { validation: { params: Schema } } was found, while using strict validation you will need to pass null into params in order to deny any request params input."
-        );
+        ).not.toThrow();
       });
     });
 
@@ -1640,6 +1638,120 @@ describe("Express Middleware Functions", () => {
 
         expect(validateSchema).toHaveBeenCalled();
         expect(nextFunction).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe("Validator semantics", () => {
+      const run = async (validation: any) => {
+        const middleware = validateRequestInputs({ validation } as any);
+        return middleware(
+          mockRequest as ArkosRequest,
+          mockResponse as ArkosResponse,
+          nextFunction
+        );
+      };
+
+      describe.each([[false], [true]])("strict = %s", (strict) => {
+        beforeEach(() => {
+          jest.requireMock("../../../server").getArkosConfig.mockReturnValue({
+            validation: { resolver: "zod", strict },
+          });
+        });
+
+        it("should prohibit input when validator is null", async () => {
+          mockRequest.query = { page: "1" };
+
+          await expect(run({ query: null })).rejects.toThrow(
+            "Request query is not allowed on this route"
+          );
+        });
+
+        it("should let input through without validating when validator is false", async () => {
+          mockRequest.body = { anything: "goes" };
+
+          await run({ body: false });
+
+          expect(validateSchema).not.toHaveBeenCalled();
+          expect(mockRequest.body).toEqual({ anything: "goes" });
+          expect(nextFunction).toHaveBeenCalledTimes(1);
+        });
+
+        it("should let all inputs through when route validation is false", async () => {
+          mockRequest.body = { a: 1 };
+          mockRequest.query = { b: "2" };
+
+          await run(false);
+
+          expect(validateSchema).not.toHaveBeenCalled();
+          expect(nextFunction).toHaveBeenCalledTimes(1);
+        });
+
+        it("should prohibit all inputs when route validation is null", async () => {
+          mockRequest.query = { b: "2" };
+
+          await expect(run(null)).rejects.toThrow(
+            "Request query is not allowed on this route"
+          );
+        });
+
+        it("should not prohibit null validator when there is no input", async () => {
+          await run({ body: null, query: null, params: null });
+
+          expect(nextFunction).toHaveBeenCalledTimes(1);
+        });
+      });
+
+      describe("strict mode and undefined validators", () => {
+        const originalNodeEnv = process.env.NODE_ENV;
+
+        beforeEach(() => {
+          jest.requireMock("../../../server").getArkosConfig.mockReturnValue({
+            validation: { resolver: "zod", strict: true },
+          });
+        });
+
+        afterEach(() => {
+          process.env.NODE_ENV = originalNodeEnv;
+        });
+
+        it("should prohibit input when validator is explicitly undefined", async () => {
+          mockRequest.query = { page: "1" };
+
+          await expect(run({ query: undefined })).rejects.toThrow(
+            "Request query is not allowed on this route"
+          );
+        });
+
+        it("should prohibit input when validator key is missing", async () => {
+          mockRequest.body = { name: "x" };
+
+          await expect(run({})).rejects.toThrow(
+            "Request body is not allowed on this route"
+          );
+        });
+
+        it("should add a hint with the docs link to the error meta outside production", async () => {
+          process.env.NODE_ENV = "development";
+          mockRequest.body = { name: "x" };
+
+          await expect(run({})).rejects.toMatchObject({
+            meta: {
+              hint: expect.stringContaining(
+                "https://www.arkosjs.com/docs/guides/validation/setup#strict-mode"
+              ),
+            },
+          });
+        });
+
+        it("should not add the hint in production", async () => {
+          process.env.NODE_ENV = "production";
+          mockRequest.body = { name: "x" };
+
+          const error = await run({}).catch((err) => err);
+
+          expect(error.meta.hint).toBeUndefined();
+          expect(error.meta.body).toEqual({ name: "x" });
+        });
       });
     });
 

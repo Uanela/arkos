@@ -25,6 +25,7 @@ import debuggerService from "../../../debugger/debugger.service";
 import { IArkosRouter } from "../../../../utils/arkos-router/types";
 import modelOpenAPIGenerator from "../model-openapi-generator";
 import { getPrismaInstance } from "../../../../utils/helpers/prisma.helpers";
+import { preventUserPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 
 export function setupRouters(router: IArkosRouter, arkosConfig: ArkosConfig) {
   if (!getPrismaInstance()) return [];
@@ -154,6 +155,9 @@ export function setupRouters(router: IArkosRouter, arkosConfig: ArkosConfig) {
           prismaQueryOptions as PrismaQueryOptions<any>,
           "createOne"
         ),
+        ...(modelNameInKebab === "user"
+          ? [preventUserPrivilegeEscalation]
+          : []),
         ...processMiddleware(interceptors?.beforeCreateOne),
         controller.createOne,
         ...processMiddleware(interceptors?.afterCreateOne),
@@ -202,6 +206,9 @@ export function setupRouters(router: IArkosRouter, arkosConfig: ArkosConfig) {
           prismaQueryOptions as PrismaQueryOptions<any>,
           "createMany"
         ),
+        ...(modelNameInKebab === "user"
+          ? [preventUserPrivilegeEscalation]
+          : []),
         ...processMiddleware(interceptors?.beforeCreateMany),
         controller.createMany,
         ...processMiddleware(interceptors?.afterCreateMany),
@@ -226,6 +233,9 @@ export function setupRouters(router: IArkosRouter, arkosConfig: ArkosConfig) {
           prismaQueryOptions as PrismaQueryOptions<any>,
           "updateMany"
         ),
+        ...(modelNameInKebab === "user"
+          ? [preventUserPrivilegeEscalation]
+          : []),
         ...processMiddleware(interceptors?.beforeUpdateMany),
         controller.updateMany,
         ...processMiddleware(interceptors?.afterUpdateMany),
@@ -298,6 +308,9 @@ export function setupRouters(router: IArkosRouter, arkosConfig: ArkosConfig) {
           prismaQueryOptions as PrismaQueryOptions<any>,
           "updateOne"
         ),
+        ...(modelNameInKebab === "user"
+          ? [preventUserPrivilegeEscalation]
+          : []),
         ...processMiddleware(interceptors?.beforeUpdateOne),
         controller.updateOne,
         ...processMiddleware(interceptors?.afterUpdateOne),

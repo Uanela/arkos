@@ -1,3 +1,4 @@
+import UnvalidatedRoutesRegistry from "./utils/arkos-router/unvalidated-routes-registry";
 import express, { IRouter, Router } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -248,6 +249,8 @@ export async function bootstrap(
       app.use(errorHandler);
     }
   }
+
+  UnvalidatedRoutesRegistry.warn();
 
   return app;
 }

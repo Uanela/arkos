@@ -222,12 +222,15 @@ export type ArkosConfig = {
    */
   validation?: {
     /**
-     * Defines whether to use strict request validation, it means in every request using `ArkosRouter()` you must pass the validation options with all options (e.g: query, params, body, etc.).
+     * Defines whether to use strict request validation, it means any request input (body, query or params) of a route (built-in or custom) that has no validator declared is prohibited.
      *
-     * **How It Works:**
-     * - If it is true, Arkos will require all the options a stated above on the routes and if you don't pass it will throw an error.
-     * **What if you don't want to pass a validator to some options?**
-     * - You will need to pass `undefined` to the validator option (see example below), this way Arkos will throw an error if something is passed to `req.query` if you passed undefined as validator into `validation.query`
+     * **How it works**, for each of `body`, `query` and `params`:
+     * - A validator (zod schema or class-validator dto): validates the input.
+     * - `false`: lets the input through without validation.
+     * - `null`: prohibits the input, responding with 400.
+     * - `undefined` / not set: prohibits the input when strict is on (passing `undefined` explicitly keeps working as before), otherwise validation is skipped.
+     *
+     * Route level `validation: false` lets all inputs through and `validation: null` prohibits all of them.
      *
      * ```ts
      * import { ArkosRouter } from "arkos"
@@ -235,9 +238,11 @@ export type ArkosConfig = {
      * const router = ArkosRouter()
      *
      * router.get({
-     *  route: "/api/posts",
+     *  path: "/api/posts",
      *  validation: {
-     *    query: undefined
+     *    query: PostQuerySchema,
+     *    body: null,
+     *    params: false,
      *  }
      * })
      *
@@ -814,13 +819,34 @@ export type ArkosConfig = {
     };
   };
   /**
-   * Allows to suppress specific warnings emitted by Arkos at startup or runtime.
+   * Allows to customize or suppress specific warnings emitted by Arkos at startup or runtime.
    */
   warnings?: {
+    /**
+     * Makes specific warnings show more details instead of the short message.
+     */
+    detailed?: {
+      /**
+       * Lists every route without validation in the warning emitted when
+       * validation is not strict.
+       */
+      unvalidatedRoutes?: boolean;
+    };
     /**
      * Suppresses specific warning messages.
      */
     suppress?: {
+      /**
+       * Suppresses validation-related warnings.
+       */
+      validation?: {
+        /**
+         * Suppresses the warning emitted when validation is not strict and
+         * there are routes (built-in or custom, any method) without validation
+         * for their request inputs (body, query or params).
+         */
+        unvalidatedRoutes?: boolean;
+      };
       /**
        * Suppresses Prisma-related warnings.
        */

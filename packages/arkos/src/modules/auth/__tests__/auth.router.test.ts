@@ -186,6 +186,7 @@ describe("Auth Router", () => {
     expect(mockRouter.post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/auth/signup" }),
       expect.any(Function),
+      expect.any(Function),
       mockAuthController.signup,
       sendResponse
     );
@@ -275,6 +276,7 @@ describe("Auth Router", () => {
     expect(mockRouter.post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/auth/signup" }),
       expect.any(Function),
+      expect.any(Function),
       customMiddlewares.beforeSignup,
       mockAuthController.signup,
       customMiddlewares.afterSignup,
@@ -353,6 +355,7 @@ describe("Auth Router", () => {
         validation: { body: mockSchemas.updateMe },
       }),
       expect.any(Function),
+      expect.any(Function),
       mockAuthController.updateMe,
       sendResponse
     );
@@ -387,6 +390,7 @@ describe("Auth Router", () => {
       expect.objectContaining({ path: "/users/me", authentication: true }),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       sendResponse
     );
 
@@ -412,6 +416,7 @@ describe("Auth Router", () => {
 
     expect(mockRouter.post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/auth/signup", authentication: false }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       sendResponse
@@ -457,6 +462,7 @@ describe("Auth Router", () => {
       expect.any(Function),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       sendResponse
     );
 
@@ -485,6 +491,7 @@ describe("Auth Router", () => {
 
     expect(mockRouter.post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/auth/signup" }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function),
@@ -529,6 +536,7 @@ describe("Auth Router", () => {
       expect.any(Function),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       sendResponse
     );
 
@@ -557,6 +565,7 @@ describe("Auth Router", () => {
 
     expect(mockRouter.post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/auth/signup" }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function),
@@ -618,6 +627,7 @@ describe("Auth Router", () => {
       expect.any(Function),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       sendResponse,
       expect.any(Function)
     );
@@ -653,6 +663,7 @@ describe("Auth Router", () => {
 
     expect(mockRouter.post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/auth/signup" }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function),

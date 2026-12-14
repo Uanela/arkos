@@ -23,7 +23,8 @@ const config = {
   },
   {{#if validation.type}}
   validation: {
-    resolver: '{{validation.type}}'
+    resolver: '{{validation.type}}',
+    strict: true,
   },
   {{/if}}
   swagger: {

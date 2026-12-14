@@ -78,21 +78,17 @@ describe("ArkosRouter", () => {
     expect(typeof proxied.use).toBe("function");
   });
 
-  it("should throw error when strict validation is enabled without validators or explicit false", () => {
+  it("should not throw when strict validation is enabled and route has no validation", () => {
     (getArkosConfig as jest.Mock).mockReturnValue({
       validation: {
         resolver: "zod",
         strict: true,
       },
     });
-    try {
-      const proxied = ArkosRouter() as any;
-      proxied.get({ path: "/api/cacilda" });
-    } catch (err: any) {
-      expect(err.message).toBe(
-        "When using strict validation you must either pass { validation: false } in order to explicitly tell that no input will be received, or pass `undefined` for each input type e.g { validation: { query: undefined } } in order to deny the input of given request input."
-      );
-    }
+
+    const proxied = ArkosRouter() as any;
+
+    expect(() => proxied.get({ path: "/api/cacilda" })).not.toThrow();
   });
 
   it("should throw an error when validation is not enabled and tries to pass validation option into ArkosRouter", () => {
