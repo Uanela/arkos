@@ -286,7 +286,7 @@ export function validateRequestInputs(routeConfig: ArkosRouteConfig) {
   const validatorNameType =
     validationConfig?.resolver == "zod" ? "Schema" : "Dto";
 
-  if (typeof validators === "object")
+  if (validators && typeof validators === "object")
     validatorsKey.forEach((key) => {
       if (
         openapi &&
