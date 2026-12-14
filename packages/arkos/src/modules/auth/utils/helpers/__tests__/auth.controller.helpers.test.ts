@@ -4,6 +4,8 @@ import {
   toMs,
   createPrismaWhereClause,
   getNestedValue,
+  preventPrivilegeEscalation,
+  preventUserPrivilegeEscalation,
 } from "../auth.controller.helpers";
 import AppError from "../../../../error-handler/utils/app-error";
 
@@ -263,6 +265,128 @@ describe("auth controller helpers", () => {
     it("should handle name property with array notation in path", () => {
       const obj = { name: "John" };
       expect(getNestedValue(obj, "users.0.name")).toBe("John");
+    });
+  });
+});
+
+describe("privilege escalation middlewares", () => {
+  const run = (middleware: any, req: any) => {
+    const next = jest.fn();
+    middleware(req, {}, next);
+    return next;
+  };
+
+  describe("preventPrivilegeEscalation", () => {
+    it.each(["isSuperUser", "isStaff", "roles", "role"])(
+      "should throw 400 when body contains %s",
+      (field) => {
+        expect(() =>
+          run(preventPrivilegeEscalation, { body: { [field]: true } })
+        ).toThrow(AppError);
+
+        try {
+          run(preventPrivilegeEscalation, { body: { [field]: true } });
+        } catch (err: any) {
+          expect(err.statusCode).toBe(400);
+          expect(err.code).toBe("PrivilegedFieldsNotAllowed");
+          expect(err.meta.fields).toEqual([field]);
+        }
+      }
+    );
+
+    it("should call next when body has no privileged fields", () => {
+      const next = run(preventPrivilegeEscalation, { body: { name: "a" } });
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it("should check every item when body is an array", () => {
+      expect(() =>
+        run(preventPrivilegeEscalation, {
+          body: [{ name: "a" }, { isStaff: true }],
+        })
+      ).toThrow(AppError);
+    });
+  });
+
+  describe("preventUserPrivilegeEscalation", () => {
+    const user = { id: "1", isSuperUser: false };
+
+    it("should let super users set any privileged field", () => {
+      const next = run(preventUserPrivilegeEscalation, {
+        method: "PATCH",
+        params: { id: "1" },
+        user: { id: "1", isSuperUser: true },
+        body: { isSuperUser: true, roles: ["admin"] },
+      });
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it("should reject any privileged field when updating themselves", () => {
+      expect(() =>
+        run(preventUserPrivilegeEscalation, {
+          method: "PATCH",
+          params: { id: "1" },
+          user,
+          body: { isStaff: true },
+        })
+      ).toThrow(AppError);
+    });
+
+    it("should reject any privileged field on bulk updates", () => {
+      expect(() =>
+        run(preventUserPrivilegeEscalation, {
+          method: "PATCH",
+          params: {},
+          user,
+          body: { roles: ["admin"] },
+        })
+      ).toThrow(AppError);
+    });
+
+    it("should reject making another user a super user", () => {
+      expect(() =>
+        run(preventUserPrivilegeEscalation, {
+          method: "PATCH",
+          params: { id: "2" },
+          user,
+          body: { isSuperUser: true },
+        })
+      ).toThrow(AppError);
+    });
+
+    it("should allow setting isStaff or roles on another user", () => {
+      const next = run(preventUserPrivilegeEscalation, {
+        method: "PATCH",
+        params: { id: "2" },
+        user,
+        body: { isStaff: true, roles: ["editor"] },
+      });
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it("should reject creating a super user", () => {
+      expect(() =>
+        run(preventUserPrivilegeEscalation, {
+          method: "POST",
+          params: {},
+          user,
+          body: { isSuperUser: true },
+        })
+      ).toThrow(AppError);
+    });
+
+    it("should allow creating a user with other privileged fields", () => {
+      const next = run(preventUserPrivilegeEscalation, {
+        method: "POST",
+        params: {},
+        user,
+        body: { isStaff: true },
+      });
+
+      expect(next).toHaveBeenCalledTimes(1);
     });
   });
 });

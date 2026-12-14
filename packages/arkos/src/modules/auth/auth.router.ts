@@ -22,6 +22,7 @@ import authOpenAPIGenerator from "./utils/auth-openapi-generator";
 import { AuthRouterEndpoint, RouteHook } from "../../types/router-config";
 import { preventPrivilegeEscalation } from "./utils/helpers/auth.controller.helpers";
 import { getPrismaInstance } from "../../utils/helpers/prisma.helpers";
+import { preventPrivilegeEscalation } from "./utils/helpers/auth.controller.helpers";
 
 const router = ArkosRouter();
 
@@ -83,7 +84,9 @@ export function getAuthRouter(arkosConfig: UserArkosConfig) {
     if (
       schema &&
       endpointConfig?.validation !== false &&
-      endpointConfig?.validation?.body !== false
+      endpointConfig?.validation !== null &&
+      endpointConfig?.validation?.body !== false &&
+      endpointConfig?.validation?.body !== null
     )
       endpointConfig = {
         ...(endpointConfig || {}),

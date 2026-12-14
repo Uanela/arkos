@@ -28,6 +28,7 @@ import ExitError from "../../../../utils/helpers/exit-error";
 import modelOpenAPIGenerator from "../model-openapi-generator";
 import { preventUserPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 import { getPrismaInstance } from "../../../../utils/helpers/prisma.helpers";
+import { preventUserPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 
 export function setupRouters(
   router: IArkosRouter,
@@ -116,7 +117,9 @@ export function setupRouters(
         if (
           schema &&
           endpointConfig?.validation !== false &&
-          endpointConfig?.validation?.body !== false
+          endpointConfig?.validation !== null &&
+          endpointConfig?.validation?.body !== false &&
+          endpointConfig?.validation?.body !== null
         )
           endpointConfig = {
             ...(endpointConfig || {}),

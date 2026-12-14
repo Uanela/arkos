@@ -1002,7 +1002,7 @@ export type ArkosConfig = {
     };
   };
   /**
-   * Allows to suppress specific warnings emitted by Arkos at startup or runtime.
+   * Allows to customize or suppress specific warnings emitted by Arkos at startup or runtime.
    *
    * @since 1.5.10-beta
    */
