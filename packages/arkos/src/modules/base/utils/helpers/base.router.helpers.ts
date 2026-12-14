@@ -26,7 +26,6 @@ import { IArkosRouter } from "../../../../utils/arkos-router/types";
 import { UserArkosConfig } from "../../../../utils/define-config";
 import ExitError from "../../../../utils/helpers/exit-error";
 import modelOpenAPIGenerator from "../model-openapi-generator";
-import { preventUserPrivilegeEscalation } from "../../../auth/utils/helpers/auth.controller.helpers";
 import { getPrismaInstance } from "../../../../utils/helpers/prisma.helpers";
 
 export function setupRouters(
