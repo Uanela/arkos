@@ -4,4 +4,5 @@ export type Validator =
   | ZodSchema
   | (new (...args: any[]) => object)
   | null
-  | false;
+  | false
+  | undefined;
