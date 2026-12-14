@@ -352,7 +352,8 @@ export type ArkosRouteConfig<
    * - Set to `false` to disable all validation.
    * - Set to `null` to forbidden all request inputs.
    * - Provide an object with `query`, `body`, and/or `params` properties to validate specific parts of the request.
-   * - Each property accepts a Zod schema, a class constructor, or `false` to disable validation for that part.
+   * - Each property accepts a Zod schema, a class constructor, `false` to let that input through without validation, or `null` to prohibit it.
+   * - Leaving a property `undefined` skips validation, unless `validation.strict` is on, where it prohibits the input.
    */
   validation?:
     | false

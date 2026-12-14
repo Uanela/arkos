@@ -1,5 +1,5 @@
 import { getArkosConfig } from "../../../../server";
-import { ArkosRequest } from "../../../../types";
+import { ArkosRequest, ArkosRequestHandler } from "../../../../types";
 import AppError from "../../../error-handler/utils/app-error";
 
 export const getDefaultUsernameField = (): string =>
@@ -155,3 +155,69 @@ export function toMs(input: number | MsDuration): number {
 
   return value * multipliers[unit];
 }
+
+export const privilegedUserFields = [
+  "isSuperUser",
+  "isStaff",
+  "roles",
+  "role",
+] as const;
+
+function assertNoPrivilegedUserFields(
+  body: any,
+  fields: readonly string[] = privilegedUserFields
+) {
+  const items = Array.isArray(body) ? body : [body];
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const found = fields.filter((field) => field in item);
+    if (found.length)
+      throw new AppError(
+        `You are not allowed to set the following fields: ${found.join(", ")}.`,
+        400,
+        { fields: found },
+        "PrivilegedFieldsNotAllowed"
+      );
+  }
+}
+
+/**
+ * Throws a 400 if the request body contains privilege related fields
+ * (isSuperUser, isStaff, roles, role). Runs before user defined interceptors,
+ * so they can still set these fields deliberately (e.g. assigning a default
+ * role on signup).
+ */
+export const preventPrivilegeEscalation: ArkosRequestHandler = (
+  req,
+  _,
+  next
+) => {
+  assertNoPrivilegedUserFields(req.body);
+  next();
+};
+
+/**
+ * For the generic user routes, super users may set privilege fields freely.
+ * Anyone else:
+ * - cannot set any privilege field on their own record (PATCH /users/:id) or
+ *   in bulk (PATCH /users/many), since the filter may match their own record;
+ * - cannot make anyone a super user, nor create one (POST /users, /users/many).
+ */
+export const preventUserPrivilegeEscalation: ArkosRequestHandler = (
+  req,
+  _,
+  next
+) => {
+  if (req.user?.isSuperUser) return next();
+
+  const isUpdate = req.method === "PATCH";
+  const isBulk = req.params?.id === undefined;
+  const isSelf =
+    req.user?.id !== undefined &&
+    String(req.params?.id) === String(req.user.id);
+
+  if (isUpdate && (isBulk || isSelf)) assertNoPrivilegedUserFields(req.body);
+  else assertNoPrivilegedUserFields(req.body, ["isSuperUser"]);
+
+  next();
+};

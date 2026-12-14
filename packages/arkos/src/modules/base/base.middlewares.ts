@@ -301,7 +301,7 @@ export function validateRequestInputs(routeConfig: ArkosRouteConfig) {
 
   const { validationFn, validatorNameType, validatorName } = validationManager;
 
-  if (typeof validators === "object")
+  if (validators && typeof validators === "object")
     validatorsKey.forEach((key) => {
       if (
         openapi &&
@@ -345,7 +345,10 @@ Read more about strict validation at https://www.arkosjs.com/docs/guides/validat
   return catchAsync(
     async (req: ArkosRequest, _: ArkosResponse, next: ArkosNextFunction) => {
       for (const key of validatorsKey) {
-        const validator = (validators as any)?.[key];
+        const validator =
+          validators === false || validators === null
+            ? validators
+            : (validators as any)?.[key];
         const NotAllowedInputError = new BadRequestError(
           `Request ${key} is not allowed on this route`,
           `Request${capitalize(key)}NotAllowed`,
@@ -357,8 +360,18 @@ Read more about strict validation at https://www.arkosjs.com/docs/guides/validat
           req?.[key],
         );
 
-        if (shouldValidate === "prohibit") throw NotAllowedInputError;
-        else if (shouldValidate === "passthrough") continue;
+        if (shouldValidate === "prohibit") {
+          if (
+            process.env.NODE_ENV !== "production" &&
+            validationConfig?.strict &&
+            validator === undefined
+          )
+            NotAllowedInputError.meta = {
+              ...NotAllowedInputError.meta,
+              hint: `Validation is strict and no validator was set for req.${key} on this route. Add a validator, or false to let it through unvalidated, under { validation: { ${key}: ... } } for this route, or remove { validation: { strict: true } } from your arkos config. See https://www.arkosjs.com/docs/guides/validation/setup#strict-mode`,
+            };
+          throw NotAllowedInputError;
+        } else if (shouldValidate === "passthrough") continue;
 
         if (validator)
           try {
