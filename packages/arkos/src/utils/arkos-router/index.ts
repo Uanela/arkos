@@ -9,6 +9,7 @@ import {
 import { OpenAPIV3 } from "openapi-types";
 import RouteConfigValidator from "./route-config-validator";
 import RouteConfigRegistry from "./route-config-registry";
+import UnvalidatedRoutesRegistry from "./unvalidated-routes-registry";
 import {
   applyPrefix,
   extractArkosRoutes,
@@ -156,23 +157,27 @@ export default function ArkosRouter(
           const route = `${method.toUpperCase()} ${path}`;
 
           if (
-            strictValidation &&
-            (!("validation" in config) ||
-              ("validation" in config &&
-                !config.validation &&
-                config.validation !== undefined))
-          )
-            throw Error(
-              "When using strict validation you must either pass { validation: false } in order to explicitly tell that no input will be received, or pass `undefined` for each input type e.g { validation: { query: undefined } } in order to deny the input of given request input."
-            );
-
-          if (
             !validationConfig?.resolver &&
             Object.keys(config.validation || {}).length > 0
           )
             throw Error(
               `Trying to pass validators into route ${route} config validation option without choosing a validation resolver under arkos.init({ validation: { resolver: '' } })`
             );
+
+          const validators = config.validation as any;
+          if (
+            !strictValidation &&
+            validators !== false &&
+            validators !== null &&
+            !(
+              validators &&
+              typeof validators === "object" &&
+              ["body", "query", "params"].every(
+                (key) => validators[key] !== undefined
+              )
+            )
+          )
+            UnvalidatedRoutesRegistry.register(route);
 
           if (config.authentication && !authenticationConfig?.mode)
             throw Error(

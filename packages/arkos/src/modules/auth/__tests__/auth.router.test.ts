@@ -179,6 +179,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       mockAuthController.signup,
       sendResponse
     );
@@ -292,6 +293,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       customMiddlewares.beforeSignup,
       mockAuthController.signup,
       customMiddlewares.afterSignup,
@@ -337,6 +339,7 @@ describe("Auth Router", () => {
         validation: { body: mockDtos.updateMe },
       },
       expect.any(Function),
+      expect.any(Function),
       mockAuthController.updateMe,
       sendResponse
     );
@@ -377,6 +380,7 @@ describe("Auth Router", () => {
         authentication: true,
         validation: { body: mockSchemas.updateMe },
       },
+      expect.any(Function),
       expect.any(Function),
       mockAuthController.updateMe,
       sendResponse
@@ -424,6 +428,7 @@ describe("Auth Router", () => {
         authentication: true,
         validation: undefined,
       },
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       sendResponse
@@ -475,6 +480,7 @@ describe("Auth Router", () => {
         authentication: false,
         validation: undefined,
       },
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       sendResponse
@@ -532,6 +538,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       expect.any(Function), // updateMe
       expect.any(Function), // afterUpdateMe
       sendResponse
@@ -587,6 +594,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       expect.any(Function), // signup
       expect.any(Function), // afterSignup
       sendResponse
@@ -645,6 +653,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       expect.any(Function), // beforeUpdateMe
       expect.any(Function), // updateMe
       sendResponse
@@ -700,6 +709,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       expect.any(Function), // beforeSignup
       expect.any(Function), // signup
       sendResponse
@@ -780,6 +790,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       expect.any(Function), // beforeUpdateMe
       expect.any(Function), // updateMe
       expect.any(Function), // afterUpdateMe
@@ -843,6 +854,7 @@ describe("Auth Router", () => {
         validation: undefined,
       },
       expect.any(Function), // addPrismaQueryOptionsToRequest
+      expect.any(Function), // preventPrivilegeEscalation
       expect.any(Function), // beforeSignup
       expect.any(Function), // signup
       expect.any(Function), // afterSignup
