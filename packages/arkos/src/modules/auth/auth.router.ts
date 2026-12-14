@@ -83,7 +83,9 @@ export function getAuthRouter(arkosConfig: ArkosConfig) {
     if (
       schema &&
       endpointConfig?.validation !== false &&
-      endpointConfig?.validation?.body !== false
+      endpointConfig?.validation !== null &&
+      endpointConfig?.validation?.body !== false &&
+      endpointConfig?.validation?.body !== null
     )
       endpointConfig = {
         ...(endpointConfig || {}),

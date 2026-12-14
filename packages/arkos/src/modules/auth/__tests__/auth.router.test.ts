@@ -312,6 +312,7 @@ describe("Auth Router", () => {
         validation: { body: mockDtos.updateMe },
       }),
       expect.any(Function),
+      expect.any(Function),
       mockAuthController.updateMe,
       sendResponse
     );
@@ -325,6 +326,40 @@ describe("Auth Router", () => {
       mockAuthController.login,
       sendResponse
     );
+  });
+
+  test("should not override validation set to null or false with generated schemas", () => {
+    (getModuleComponents as jest.Mock).mockReturnValue({
+      interceptors: {},
+      dtos: {},
+      schemas: { updateMe: "updateMeSchema", login: "loginSchema" },
+      prismaQueryOptions: mockPrismaQueryOptions,
+      router: {
+        config: {
+          updateMe: { validation: null },
+          login: { validation: { body: false } },
+          signup: { validation: { body: null } },
+        },
+      },
+    });
+
+    getAuthRouter({
+      validation: { resolver: "zod" },
+      authentication: { mode: "dynamic" },
+    } as any);
+
+    const configOf = (method: "post" | "patch", path: string) =>
+      (mockRouter[method] as jest.Mock).mock.calls.find(
+        ([config]) => config.path === path
+      )[0];
+
+    expect(configOf("patch", "/users/me").validation).toBeNull();
+    expect(configOf("post", "/auth/login").validation).toEqual({
+      body: false,
+    });
+    expect(configOf("post", "/auth/signup").validation).toEqual({
+      body: null,
+    });
   });
 
   test("should pass correct schemas based on zod resolver", () => {

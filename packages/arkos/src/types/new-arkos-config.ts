@@ -228,7 +228,7 @@ export type ArkosConfig = {
      * - A validator (zod schema or class-validator dto): validates the input.
      * - `false`: lets the input through without validation.
      * - `null`: prohibits the input, responding with 400.
-     * - `undefined` / not set: prohibits the input when strict is on (passing `undefined` explicitly keeps working as before), otherwise validation is skipped.
+     * - `undefined` / not set: prohibits the input when strict is on, otherwise validation is skipped.
      *
      * Route level `validation: false` lets all inputs through and `validation: null` prohibits all of them.
      *

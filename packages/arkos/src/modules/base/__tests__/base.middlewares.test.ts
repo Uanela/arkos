@@ -1842,7 +1842,7 @@ describe("Express Middleware Functions", () => {
               path: "/test",
             } as any)
           ).toThrow(
-            "Invalid value true passed to validation option, it can only receive false or object of { query, body, params }."
+            "Invalid value true passed to validation option, it can only receive false, null or object of { query, body, params }."
           );
         });
 
