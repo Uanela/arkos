@@ -18,6 +18,7 @@ import debuggerService from "../debugger/debugger.service";
 import routerValidator from "../base/utils/router-validator";
 import { getUserFileExtension } from "../../utils/helpers/fs.helpers";
 import ArkosRouter from "../../utils/arkos-router";
+import { preventPrivilegeEscalation } from "./utils/helpers/auth.controller.helpers";
 
 const router = ArkosRouter();
 
@@ -98,6 +99,7 @@ export function getAuthRouter(arkosConfig: ArkosConfig) {
         prismaQueryOptions as AuthPrismaQueryOptions<any>,
         "updateMe"
       ),
+      preventPrivilegeEscalation,
       ...processMiddleware(interceptors?.beforeUpdateMe),
       authController.updateMe,
       ...processMiddleware(interceptors?.afterUpdateMe),
@@ -220,6 +222,7 @@ export function getAuthRouter(arkosConfig: ArkosConfig) {
         prismaQueryOptions as AuthPrismaQueryOptions<any>,
         "signup"
       ),
+      preventPrivilegeEscalation,
       ...processMiddleware(interceptors?.beforeSignup),
       authController.signup,
       ...processMiddleware(interceptors?.afterSignup),
