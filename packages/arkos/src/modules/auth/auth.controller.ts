@@ -111,9 +111,12 @@ export const authControllerFactory = (interceptors: any = {}) => {
         res: ArkosResponse,
         next: ArkosNextFunction
       ) => {
+        const { maxAge: _maxAge, ...cookieOptions } =
+          authService.getJwtCookieOptions(req);
+
         res.cookie("arkos_access_token", "no-token", {
+          ...cookieOptions,
           expires: new Date(Date.now() + 10 * 1000),
-          httpOnly: true,
         });
 
         if (interceptors?.afterLogout) {
