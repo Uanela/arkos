@@ -164,9 +164,12 @@ export const authControllerFactory = (
 
         await callService("logout", req.user.id, req.accessToken);
 
+        const { maxAge: _maxAge, ...cookieOptions } =
+          authService.getJwtCookieOptions(req);
+
         res.cookie("arkos_access_token", "no-token", {
+          ...cookieOptions,
           expires: new Date(Date.now() + 10 * 1000),
-          httpOnly: true,
         });
 
         if (interceptors?.afterLogout) {

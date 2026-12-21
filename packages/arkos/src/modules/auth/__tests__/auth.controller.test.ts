@@ -271,6 +271,10 @@ describe("Auth Controller Factory", () => {
 
   describe("logout", () => {
     it("should clear the access token cookie and return 204", async () => {
+      mockedAuthService.getJwtCookieOptions.mockReturnValue({
+        httpOnly: true,
+      });
+
       await authController.logout(req, res, next);
 
       expect(res.cookie).toHaveBeenCalledWith(
@@ -304,6 +308,35 @@ describe("Auth Controller Factory", () => {
       );
       expect(mockedAuthService.logout).not.toHaveBeenCalled();
       expect(res.cookie).not.toHaveBeenCalled();
+    });
+
+    it("should clear the cookie with the same options used to set it on login", async () => {
+      mockedAuthService.getJwtCookieOptions.mockReturnValue({
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        domain: ".example.com",
+        path: "/",
+        maxAge: 90 * 24 * 60 * 60 * 1000,
+      });
+
+      await authController.logout(req, res, next);
+
+      expect(mockedAuthService.getJwtCookieOptions).toHaveBeenCalledWith(req);
+      const [, , options] = (res.cookie as jest.Mock).mock.calls[0];
+      expect(options).toEqual(
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: "none",
+          domain: ".example.com",
+          path: "/",
+        }),
+      );
+      expect(options).not.toHaveProperty("maxAge");
+      expect(options.expires.getTime()).toBeLessThanOrEqual(
+        Date.now() + 10 * 1000,
+      );
     });
 
     it("should call next middleware when afterLogout is provided", async () => {
