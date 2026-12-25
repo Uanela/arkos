@@ -1,7 +1,8 @@
-import { ZodSchema } from "zod";
+import { ZodType } from "zod";
 
 export type Validator =
-  | ZodSchema
+  | ZodType
   | (new (...args: any[]) => object)
   | null
-  | false;
+  | false
+  | undefined;

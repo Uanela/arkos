@@ -413,6 +413,15 @@ describe("getMiddlewareStack", () => {
       expect(validateRequestInputs).toHaveBeenCalledWith(config);
     });
 
+    it("should not add validateRequestInputs when validation option is false", () => {
+      const config: any = {};
+
+      const middlewares = getMiddlewareStack(config, { validation: false });
+
+      expect(validateRequestInputs).not.toHaveBeenCalled();
+      expect(middlewares).toHaveLength(0);
+    });
+
     it("should handle uploads with multiple fields", () => {
       const uploadsConfig = {
         fields: ["avatar", "cover", "documents"],

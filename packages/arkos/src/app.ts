@@ -5,6 +5,7 @@ import {
 import express from "express";
 import setupApp from "./utils/setup-app";
 import { Arkos } from "./types/arkos";
+import UnvalidatedRoutesRegistry from "./utils/arkos-router/unvalidated-routes-registry";
 import initializeApp, { addGlobalErrorHandler } from "./utils/initialize-app";
 import { Express } from "express";
 import { logAppStartup } from "./server";
@@ -14,6 +15,7 @@ import runtimeCliCommander from "./utils/cli/utils/runtime-cli-commander";
 import { IncomingMessage, Server, ServerResponse } from "http";
 import ExitError from "./utils/helpers/exit-error";
 import { applyArkosRouterProxy } from "./utils/arkos-router/utils/helpers/apply-arkos-router-proxy";
+import { serveUploadDir } from "./modules/file-upload/utils/helpers/serve-upload-dir";
 export const app: express.Express = express();
 
 let appServer: Server<typeof IncomingMessage, typeof ServerResponse>;
@@ -79,6 +81,7 @@ export function arkos(): Arkos {
     await Promise.all([loadPrismaModule(), loadAllModuleComponents()]);
     let _app = initializeApp(app);
     _app = addGlobalErrorHandler(_app);
+    UnvalidatedRoutesRegistry.warn();
 
     if (process.env.CLI_COMMAND) await runtimeCliCommander.handle();
     return _app;
@@ -151,6 +154,8 @@ export function arkos(): Arkos {
 
   return app;
 }
+
+arkos.serveUploadDir = serveUploadDir;
 
 export function getAppServer() {
   return appServer;

@@ -73,7 +73,11 @@ describe("validateDto", () => {
     await validateDto(TestUserDto, mockData, customOptions);
 
     // Assert
-    expect(validate).toHaveBeenCalledWith(mockData, customOptions);
+    expect(validate).toHaveBeenCalledWith(mockData, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      ...customOptions,
+    });
   });
 
   it("should use default validation options when none are provided", async () => {
@@ -86,6 +90,9 @@ describe("validateDto", () => {
     await validateDto(TestUserDto, mockData);
 
     // Assert
-    expect(validate).toHaveBeenCalledWith(mockData, {});
+    expect(validate).toHaveBeenCalledWith(mockData, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
   });
 });

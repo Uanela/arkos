@@ -16,6 +16,7 @@ import express from "express";
 import { userRequire } from "./helpers/global.helpers";
 import { existsSync, mkdirSync } from "fs";
 import sheu from "./sheu";
+import { validateUploadServingConfig } from "../modules/file-upload/utils/helpers/upload-serving-validation";
 
 export default function initializeApp(app: Arkos) {
   const config = getArkosConfig();
@@ -91,11 +92,13 @@ export default function initializeApp(app: Arkos) {
     app.use({ path: globalPrefix }, getSwaggerRouter(config, app));
   }
 
+  validateUploadServingConfig();
+
   return app;
 }
 
 export function addGlobalErrorHandler(app: Arkos) {
-  app.use({ path: "*" }, (req) => {
+  app.use((req) => {
     const url = lenientDecode(req.originalUrl);
     throw new AppError(
       `Route ${req.method.toUpperCase()} ${url} was not found`,

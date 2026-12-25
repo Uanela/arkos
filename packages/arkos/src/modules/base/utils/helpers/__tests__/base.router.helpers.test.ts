@@ -98,6 +98,43 @@ describe("setupRouters", () => {
     (catchAsync as jest.Mock).mockImplementation((fn) => fn);
   });
 
+  it("should not override validation set to null or false with generated schemas", () => {
+    (importHelpers.getModuleComponents as jest.Mock).mockReturnValue({
+      interceptors: {},
+      authConfigs: {},
+      prismaQueryOptions: {},
+      router: {
+        config: {
+          createOne: { validation: null },
+          updateOne: { validation: { body: false } },
+          createMany: { validation: { body: null } },
+        },
+      },
+      schemas: {
+        create: z.object({}),
+        update: z.object({}),
+      },
+    });
+
+    setupRouters(router, {
+      validation: { resolver: "zod" },
+      authentication: { mode: "static" },
+    } as any);
+
+    const configOf = (method: "post" | "patch", path: string) =>
+      (router[method] as jest.Mock).mock.calls.find(
+        ([config]: any) => config.path === path
+      )[0];
+
+    expect(configOf("post", "/users").validation).toBeNull();
+    expect(configOf("patch", "/users/:id").validation).toEqual({
+      body: false,
+    });
+    expect(configOf("post", "/users/many").validation).toEqual({
+      body: null,
+    });
+  });
+
   it("should register all routes for a model with no customization", () => {
     const CreateUserSchema = z.object({});
     const UpdateUserSchema = z.object({});
@@ -127,6 +164,7 @@ describe("setupRouters", () => {
       }),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       expect.any(Function)
     );
     expect(router.get).toHaveBeenCalledWith(
@@ -147,6 +185,7 @@ describe("setupRouters", () => {
       }),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       expect.any(Function)
     );
     expect(router.patch).toHaveBeenCalledWith(
@@ -155,6 +194,7 @@ describe("setupRouters", () => {
         authentication: { action: "Update", resource: "user", rule: undefined },
         disabled: false,
       }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function)
@@ -186,6 +226,7 @@ describe("setupRouters", () => {
         disabled: false,
         validation: { body: UpdateUserSchema },
       }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function)
@@ -225,6 +266,7 @@ describe("setupRouters", () => {
         disabled: false,
         path: "/users/many",
       }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function)
@@ -273,6 +315,7 @@ describe("setupRouters", () => {
         disabled: false,
         path: "/users/many",
       }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function)
@@ -324,6 +367,7 @@ describe("setupRouters", () => {
       }),
       expect.any(Function),
       expect.any(Function),
+      expect.any(Function),
       expect.any(Function)
     );
     expect(router.patch).toHaveBeenCalledWith(
@@ -332,6 +376,7 @@ describe("setupRouters", () => {
         disabled: true,
         path: "/users/:id",
       }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function)
@@ -435,6 +480,7 @@ describe("setupRouters", () => {
         path: "/users/many",
         disabled: false,
       }),
+      expect.any(Function),
       expect.any(Function),
       expect.any(Function),
       expect.any(Function)
@@ -606,6 +652,7 @@ describe("setupRouters", () => {
         }),
         expect.any(Function),
         expect.any(Function),
+        expect.any(Function),
         expect.any(Function)
       );
     });
@@ -643,6 +690,7 @@ describe("setupRouters", () => {
           disabled: false,
           validation: { body: CreateManyDto },
         }),
+        expect.any(Function),
         expect.any(Function),
         expect.any(Function),
         expect.any(Function)
@@ -684,6 +732,7 @@ describe("setupRouters", () => {
         }),
         expect.any(Function),
         expect.any(Function),
+        expect.any(Function),
         expect.any(Function)
       );
     });
@@ -712,6 +761,7 @@ describe("setupRouters", () => {
         }),
         expect.any(Function),
         expect.any(Function),
+        expect.any(Function),
         expect.any(Function)
       );
     });
@@ -733,6 +783,7 @@ describe("setupRouters", () => {
           path: "/users",
           disabled: false,
         }),
+        expect.any(Function),
         expect.any(Function),
         expect.any(Function),
         expect.any(Function)
@@ -768,6 +819,7 @@ describe("setupRouters", () => {
           },
           disabled: false,
         }),
+        expect.any(Function),
         expect.any(Function),
         expect.any(Function),
         expect.any(Function)

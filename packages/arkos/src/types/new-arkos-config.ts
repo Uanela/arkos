@@ -7,7 +7,9 @@ import { Options as QueryParserOptions } from "../utils/helpers/query-parser.hel
 import { ValidatorOptions } from "class-validator";
 import { MsDuration } from "../modules/auth/utils/helpers/auth.controller.helpers";
 import { OpenAPIV3 } from "openapi-types";
-import type { ApiReferenceConfiguration } from "@scalar/express-api-reference" with { "resolution-mode": "import" };
+import type { ApiReferenceConfiguration } from "@scalar/express-api-reference" with {
+  "resolution-mode": "import",
+};
 import nodemailer from "nodemailer";
 import { ModuleComponents } from "../utils/dynamic-loader";
 import { ArkosRequestHandler } from ".";
@@ -295,7 +297,7 @@ export type ArkosConfig = {
      * **message**: (Optional) A custom error message to display when the password does not meet the required strength criteria.
      * @deprecated will stop working on v2.0
      */
-    passwordValidation?: { regex: RegExp; message?: string; };
+    passwordValidation?: { regex: RegExp; message?: string };
     /**
      * Allows to specify the request rate limit for all authentication endpoints but `/api/users/me`.
      * 
@@ -397,12 +399,15 @@ export type ArkosConfig = {
    */
   validation?: {
     /**
-     * Defines whether to use strict request validation, it means in every request using `ArkosRouter()` you must pass the validation options with all options (e.g: query, params, body, etc.).
+     * Defines whether to use strict request validation, it means any request input (body, query or params) of a route (built-in or custom) that has no validator declared is prohibited.
      *
-     * **How It Works:**
-     * - If it is true, Arkos will require all the options a stated above on the routes and if you don't pass it will throw an error.
-     * **What if you don't want to pass a validator to some options?**
-     * - You will need to pass `undefined` to the validator option (see example below), this way Arkos will throw an error if something is passed to `req.query` if you passed undefined as validator into `validation.query`
+     * **How it works**, for each of `body`, `query` and `params`:
+     * - A validator (zod schema or class-validator dto): validates the input.
+     * - `false`: lets the input through without validation.
+     * - `null`: prohibits the input, responding with 400.
+     * - `undefined` / not set: treated as not declared, so the input is prohibited when strict is on, otherwise validation is skipped.
+     *
+     * Route level `validation: false` lets all inputs through and `validation: null` prohibits all of them.
      *
      * ```ts
      * import { ArkosRouter } from "arkos"
@@ -410,9 +415,11 @@ export type ArkosConfig = {
      * const router = ArkosRouter()
      *
      * router.get({
-     *  route: "/api/posts",
+     *  path: "/api/posts",
      *  validation: {
-     *    query: undefined
+     *    query: PostQuerySchema,
+     *    body: null,
+     *    params: false,
      *  }
      * })
      *
@@ -423,34 +430,34 @@ export type ArkosConfig = {
     strict?: boolean;
   } & (
     | {
-      resolver: "class-validator";
-      /**
-       * ValidatorOptions to used while validating request data.
-       *
-       * **Default**:
-       * ```ts
-       * {
-       *  whitelist: true
-       *  forbidNonWhitelisted: true
-       * }
-       * ```
-       */
-      validationOptions?: ValidatorOptions;
-    }
-    | {
-      resolver: "zod";
-      /**
-       * @since v1.5.0-beta
-       */
-      validationOptions?: {
+        resolver: "class-validator";
         /**
-         * Throws an error for know whitelisted fields
+         * ValidatorOptions to used while validating request data.
          *
-         * @default true
+         * **Default**:
+         * ```ts
+         * {
+         *  whitelist: true
+         *  forbidNonWhitelisted: true
+         * }
+         * ```
          */
-        forbidNonWhitelisted?: boolean;
-      };
-    }
+        validationOptions?: ValidatorOptions;
+      }
+    | {
+        resolver: "zod" | "hybrid";
+        /**
+         * @since v1.5.0-beta
+         */
+        validationOptions?: {
+          /**
+           * Throws an error for know whitelisted fields
+           *
+           * @default true
+           */
+          forbidNonWhitelisted?: boolean;
+        };
+      }
   );
   /**
    * Defines file upload configurations
@@ -487,6 +494,17 @@ export type ArkosConfig = {
      *
      */
     baseRoute?: string;
+    /**
+     * Controls how uploaded files are served.
+     *
+     * - `"all"`: serves every directory under `baseUploadDir` (default, backwards compatible).
+     * - `"registered"`: serves only `images`, `videos`, `documents` and `files`.
+     *   Any other directory must be registered with `arkos.serveUploadDir()`.
+     *
+     * @default "all"
+     * @since 1.8.0-rc
+     */
+    serving?: "all" | "registered";
     /**
      * Defines options for `express.static(somePath, someOptions)`
      *
@@ -590,38 +608,36 @@ export type ArkosConfig = {
      * See https://www.npmjs.com/package/cors
      */
     cors?:
-    | false
-    | cors.CorsOptions
-    | cors.CorsOptionsDelegate
-    | {
-      /**
-       * Defines allowed origins to access the API.
-       *
-       * @deprecated Use `cors: { origin: string | string[] }` (cors.CorsOptions) directly instead.
-       */
-      allowedOrigins?: string | string[] | "*" | true;
-      /**
-       * Additional cors options.
-       *
-       * @deprecated Pass cors.CorsOptions directly instead: `cors: { origin: "...", credentials: true }`.
-       */
-      options?: cors.CorsOptions;
-      /**
-       * If you would like to override the entire middleware.
-       *
-       * @deprecated Pass the handler directly instead: `cors: myCorsHandler`.
-       */
-      customHandler?: cors.CorsOptionsDelegate;
-    }
-    | ArkosRequestHandler;
+      | false
+      | cors.CorsOptions
+      | cors.CorsOptionsDelegate
+      | {
+          /**
+           * Defines allowed origins to access the API.
+           *
+           * @deprecated Use `cors: { origin: string | string[] }` (cors.CorsOptions) directly instead.
+           */
+          allowedOrigins?: string | string[] | "*" | true;
+          /**
+           * Additional cors options.
+           *
+           * @deprecated Pass cors.CorsOptions directly instead: `cors: { origin: "...", credentials: true }`.
+           */
+          options?: cors.CorsOptions;
+          /**
+           * If you would like to override the entire middleware.
+           *
+           * @deprecated Pass the handler directly instead: `cors: myCorsHandler`.
+           */
+          customHandler?: cors.CorsOptionsDelegate;
+        }
+      | ArkosRequestHandler;
     /**
      * Defines options for the built-in express.json() middleware
      * Nothing is passed by default.
      */
     expressJson?:
-    | false
-    | Parameters<typeof express.json>[0]
-    | ArkosRequestHandler;
+      false | Parameters<typeof express.json>[0] | ArkosRequestHandler;
     /**
      * Allows to pass paremeters to cookieParser from npm package cookie-parser
      * Nothing is passed by default.
@@ -629,12 +645,12 @@ export type ArkosConfig = {
      * See [www.npmjs.com/package/cookie-parser](https://www.npmjs.com/package/cookie-parser) for further details.
      */
     cookieParser?:
-    | false
-    | {
-      secret?: string | string[];
-      options?: Parameters<typeof cookieParser>[1];
-    }
-    | ArkosRequestHandler;
+      | false
+      | {
+          secret?: string | string[];
+          options?: Parameters<typeof cookieParser>[1];
+        }
+      | ArkosRequestHandler;
     /**
    * Options to define how query must be parsed.
    *
@@ -793,8 +809,9 @@ export type ArkosConfig = {
      * - "class-validator": Uses class-validator and class-transformer DTO classes
      * - "zod": Uses OpenAPI-compliant schemas directly
      *
+     * @deprecated This will be removed in v2, let `validation.resolver` decided for you
      */
-    mode: "prisma" | "class-validator" | "zod";
+    mode: "prisma" | "class-validator" | "zod" | "hybrid";
     /**
      * Allows `Arkos.js` to fallback to prisma schema and use them as json schema for defining request body and response data
      * when a given zod Schema or class-validator Class is not found to be transformed to json schema.
@@ -997,15 +1014,48 @@ export type ArkosConfig = {
     };
   };
   /**
-   * Allows to suppress specific warnings emitted by Arkos at startup or runtime.
+   * Allows to customize or suppress specific warnings emitted by Arkos at startup or runtime.
    *
    * @since 1.5.10-beta
    */
   warnings?: {
     /**
+     * File upload related warning controls.
+     *
+     * @since 1.8.0-rc
+     */
+    fileUpload?: {
+      /**
+       * Suppresses the startup warning about URL parameters that are not used
+       * by the disk folder template.
+       */
+      suppressUnusedUrlParams?: boolean;
+    };
+    /**
+     * Makes specific warnings show more details instead of the short message.
+     */
+    detailed?: {
+      /**
+       * Lists every route without validation in the warning emitted when
+       * validation is not strict.
+       */
+      unvalidatedRoutes?: boolean;
+    };
+    /**
      * Suppresses specific warning messages.
      */
     suppress?: {
+      /**
+       * Suppresses validation-related warnings.
+       */
+      validation?: {
+        /**
+         * Suppresses the warning emitted when validation is not strict and
+         * there are routes (built-in or custom, any method) without validation
+         * for their request inputs (body, query or params).
+         */
+        unvalidatedRoutes?: boolean;
+      };
       /**
        * Suppresses Prisma-related warnings.
        */
@@ -1093,3 +1143,4 @@ export type ArkosConfig = {
     expressStatic?: Parameters<typeof express.static>[1];
   };
 };
+

@@ -6,7 +6,7 @@ import {
   IRouterMatcher,
   Locals,
 } from "express";
-import { z, ZodSchema } from "zod";
+import z, { ZodType } from "zod";
 import { Options as RateLimitOptions } from "express-rate-limit";
 import { Options as QueryParserOptions } from "../../../utils/helpers/query-parser.helpers";
 import { DetailedAccessControlRule } from "../../../types/auth";
@@ -31,13 +31,17 @@ export type ArkosUseConfig = Pick<
   | "bodyParser"
   | "disabled"
 > & {
-  path?: PathParams; // optional unlike ArkosRouteConfig where path is required
+  path?: PathParams;
 };
 
-type InferValidationType<T, Fallback> = T extends ZodSchema
-  ? z.infer<T>
+export type InferValidationType<T, Fallback> = T extends ZodType
+  ? unknown extends z.infer<T>
+    ? Fallback
+    : z.infer<T>
   : T extends new (...args: any[]) => infer I
-    ? I
+    ? unknown extends I
+      ? Fallback
+      : I
     : Fallback;
 
 export type PathParams = string | RegExp | Array<string | RegExp>;
@@ -128,7 +132,7 @@ type IArkosRouterMethodHandler<T> = IRouterHandler<T> &
       TParams extends Validator = any,
     >(
       config: ArkosRouteConfig<TQuery, TBody, TParams>,
-      subApplication: Application
+      subApplication: Application,
     ): T;
   };
 
@@ -211,6 +215,7 @@ export type ArkosRouteMethodHandler<T> = {
 
 export type UseMethodHandler<T> = IRouterHandler<T> &
   IRouterMatcher<T> & {
+    (config: ArkosUseConfig, router: IArkosRouter | Application): T;
     (
       config: ArkosUseConfig,
       ...handlers: Array<ArkosRequestHandler | Array<ArkosRequestHandler>>
@@ -344,10 +349,10 @@ export type ArkosRouteConfig<
    * Request validation configuration using Zod schemas or class constructors.
    *
    * @remarks
-   * - Set to `false` to disable all validation.
-   * - Set to `null` to forbidden all request inputs.
+   * - Set to `false` to let all inputs through without validation, or `null` to prohibit all inputs.
    * - Provide an object with `query`, `body`, and/or `params` properties to validate specific parts of the request.
-   * - Each property accepts a Zod schema, a class constructor, or `false` to disable validation for that part.
+   * - Each property accepts a Zod schema, a class constructor, `false` to let that input through without validation, or `null` to prohibit it.
+   * - Leaving a property `undefined` skips validation, unless `validation.strict` is on, where it prohibits the input.
    */
   validation?:
     | false
@@ -435,3 +440,4 @@ export type ArkosRouteConfig<
     uploads?: UploadConfig;
   };
 };
+
