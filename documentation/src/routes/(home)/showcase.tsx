@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { fetchShowcaseStats, useLiveStats } from "@/lib/stats";
 
 const categories = [
   "All",
@@ -57,31 +58,18 @@ const showcaseItems = [
 
 export const Route = createFileRoute("/(home)/showcase")({
   loader: async () => {
-    const [repoRes, commitsRes, releasesRes] = await Promise.all([
-      fetch("https://api.github.com/repos/uanela/arkos"),
-      fetch("https://api.github.com/repos/uanela/arkos/commits?per_page=1"),
-      fetch("https://api.github.com/repos/uanela/arkos/releases/latest"),
-    ]);
+    const stats: Partial<Awaited<ReturnType<typeof fetchShowcaseStats>>> =
+      await fetchShowcaseStats().catch(() => ({}));
 
-    const repo = await repoRes.json();
-    const commitsLink = commitsRes.headers.get("link") ?? "";
-    const releases = await releasesRes.json();
-
-    const match = commitsLink.match(/page=(\d+)>; rel="last"/);
-    const commits = match ? parseInt(match[1]) : "100+";
-
-    return {
-      stars: repo.stargazers_count as number,
-      forks: repo.forks_count as number,
-      version: releases.tag_name as string,
-      commits,
-    };
+    return stats;
   },
   component: ShowcasePage,
 });
 
 function ShowcasePage() {
-  const { stars, version, commits } = Route.useLoaderData();
+  const { stars, version, commits } = useLiveStats<
+    Partial<Awaited<ReturnType<typeof fetchShowcaseStats>>>
+  >(Route.useLoaderData(), fetchShowcaseStats);
   const [active, setActive] = useState<string>("All");
 
   const filtered =

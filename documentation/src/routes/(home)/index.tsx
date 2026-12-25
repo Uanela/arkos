@@ -7,40 +7,21 @@ import CompaniesLogos from "@/components/companies-logos";
 import { arkosFeatures } from "@/utils/arkos-features";
 import { Image } from "fumadocs-core/framework";
 import SponsorsSection from "./-components/sponsors";
+import { fetchHomeStats, useLiveStats } from "@/lib/stats";
 
 export const Route = createFileRoute("/(home)/")({
   loader: async () => {
-    const [repoRes, releasesRes, downloadsRes] = await Promise.all([
-      fetch("https://api.github.com/repos/uanela/arkos"),
-      fetch("https://api.github.com/repos/uanela/arkos/releases/latest"),
-      fetch("https://api.npmjs.org/downloads/point/last-month/arkos"),
-    ]);
+    const stats: Partial<Awaited<ReturnType<typeof fetchHomeStats>>> =
+      await fetchHomeStats().catch(() => ({}));
 
-    const repo = await repoRes.json();
-    const release = await releasesRes.json();
-    const downloads = await downloadsRes.json();
-
-    const stars = (repo.stargazers_count as number).toLocaleString();
-
-    const releaseDate = new Date(release.published_at as string);
-    const latestRelease = `${releaseDate.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    })} / ${(release.tag_name as string).replace(/^v/, "")}`;
-
-    const monthlyDownloads = (downloads.downloads as number).toLocaleString();
-
-    return {
-      stats: {
-        stars, latestRelease, monthlyDownloads
-      }
-    };
+    return { stats };
   },
   component: Home,
 });
 
 function Home() {
-  const { stats } = Route.useLoaderData();
+  const loaderData = Route.useLoaderData();
+  const stats = useLiveStats(loaderData.stats, fetchHomeStats);
 
   return (
     <div className="tailwind overflow-hidden max-w-[100vw]">
