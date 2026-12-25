@@ -10,6 +10,8 @@ All notable changes to Arkos.js will be documented in this file.
 
 ### Fixed
 
+- A `validation.body` set on a route hook (`createOne`, `updateOne`, and the auth `login`, `signup`, `updateMe`, `updatePassword`) is no longer replaced by an auto-loaded `create-<model>`/`update-<model>` schema or DTO with the matching file name
+
 ### Removed
 
 ### Deprecated

@@ -369,6 +369,38 @@ describe("Auth Router", () => {
     });
   });
 
+  test("should keep a body validator set on the route hook over the auto-loaded one", () => {
+    (getModuleComponents as jest.Mock).mockReturnValue({
+      interceptors: {},
+      dtos: {},
+      schemas: { updateMe: "updateMeSchema", login: "loginSchema" },
+      prismaQueryOptions: mockPrismaQueryOptions,
+      router: {
+        config: {
+          updateMe: { validation: { body: "hookUpdateMeSchema" } },
+          login: { validation: { body: "hookLoginSchema" } },
+        },
+      },
+    });
+
+    getAuthRouter({
+      validation: { resolver: "zod" },
+      authentication: { mode: "dynamic" },
+    } as any);
+
+    const configOf = (method: "post" | "patch", path: string) =>
+      (mockRouter[method] as jest.Mock).mock.calls.find(
+        ([config]) => config.path === path
+      )[0];
+
+    expect(configOf("patch", "/users/me").validation).toEqual({
+      body: "hookUpdateMeSchema",
+    });
+    expect(configOf("post", "/auth/login").validation).toEqual({
+      body: "hookLoginSchema",
+    });
+  });
+
   test("should pass correct schemas based on zod resolver", () => {
     const mockSchemas = {
       updateMe: "updateMeSchema",

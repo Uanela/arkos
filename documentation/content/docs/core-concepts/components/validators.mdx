@@ -230,6 +230,10 @@ export default postRouter;
   `RouteHook` is the new name for `export const config: RouterConfig`. Existing code still works but logs a deprecation warning. See [Route Hooks](/docs/core-concepts/components/route-hooks) for details.
 </Callout>
 
+<Callout type="info">
+  A `validation.body` set on the route hook always wins. Files such as `schemas/create-post.schema.ts` or `dtos/update-post.dto.ts` are only applied to `createOne`/`updateOne` when the hook leaves `body` unset. Auto-loading from these folders is deprecated and stops in v2.0, see [Migrate Validators to Route Hooks](/blog/migrate-validators-to-route-hook).
+</Callout>
+
 ## Scaffold with the CLI
 
 Generate schemas or DTOs from your Prisma model automatically:

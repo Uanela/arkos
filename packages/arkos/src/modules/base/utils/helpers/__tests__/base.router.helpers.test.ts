@@ -135,6 +135,48 @@ describe("setupRouters", () => {
     });
   });
 
+  it("should keep a body validator set on the route hook over the auto-loaded one", () => {
+    const HookCreateSchema = z.object({ title: z.string() });
+    const HookUpdateSchema = z.object({ title: z.string().optional() });
+    const IdParamsSchema = z.object({ id: z.string() });
+
+    (importHelpers.getModuleComponents as jest.Mock).mockReturnValue({
+      interceptors: {},
+      authConfigs: {},
+      prismaQueryOptions: {},
+      router: {
+        config: {
+          createOne: { validation: { body: HookCreateSchema } },
+          updateOne: {
+            validation: { body: HookUpdateSchema, params: IdParamsSchema },
+          },
+        },
+      },
+      schemas: {
+        create: z.object({}),
+        update: z.object({}),
+      },
+    });
+
+    setupRouters(router, {
+      validation: { resolver: "zod" },
+      authentication: { mode: "static" },
+    } as any);
+
+    const configOf = (method: "post" | "patch", path: string) =>
+      (router[method] as jest.Mock).mock.calls.find(
+        ([config]: any) => config.path === path
+      )[0];
+
+    expect(configOf("post", "/users").validation).toEqual({
+      body: HookCreateSchema,
+    });
+    expect(configOf("patch", "/users/:id").validation).toEqual({
+      body: HookUpdateSchema,
+      params: IdParamsSchema,
+    });
+  });
+
   it("should register all routes for a model with no customization", () => {
     const CreateUserSchema = z.object({});
     const UpdateUserSchema = z.object({});
