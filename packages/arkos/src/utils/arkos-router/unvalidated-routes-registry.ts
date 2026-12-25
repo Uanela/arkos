@@ -33,7 +33,7 @@ export default class UnvalidatedRoutesRegistry {
       message += `\nRoutes without validation (${routes.length}):\n  - ${listed}`;
     } else
       message +=
-        "\nSet { warnings: { detailed: { unvalidatedRoutes: true } } } to see which routes, or silence this with { warnings: { suppress: { validation: { unvalidatedRoutes: true } } } }.";
+        " Set { warnings: { detailed: { unvalidatedRoutes: true } } } to see which routes, or silence this with { warnings: { suppress: { validation: { unvalidatedRoutes: true } } } }.";
 
     sheu.warn(message);
   }

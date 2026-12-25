@@ -591,7 +591,7 @@ export function warnDeprecatedModuleComponents(
     // for (const file of group.files) {
     //   sheu.warn(`    - ${file}`);
     // }
-    console.warn(`See migration guide at ${group.migration}\n`);
+    console.warn(`See migration guide at ${group.migration}`);
   }
 }
 
