@@ -240,16 +240,14 @@ describe("initializeApp", () => {
   });
 
   describe("catch-all 404 route", () => {
-    it("should register a wildcard route that throws AppError", () => {
+    it("should register a pathless catch-all middleware that throws AppError", () => {
       const app = makeMockApp();
       addGlobalErrorHandler(app as any);
 
-      const wildcardCall = (app.use as jest.Mock).mock.calls.find(
-        (call) => call[0].path === "*"
-      );
-      expect(wildcardCall).toBeDefined();
+      const catchAllCall = (app.use as jest.Mock).mock.calls[0];
+      expect(catchAllCall).toHaveLength(1);
 
-      const handler = wildcardCall[1];
+      const handler = catchAllCall[0];
       const req = { method: "GET", originalUrl: "/unknown/path" };
 
       expect(() => handler(req)).toThrow();

@@ -102,7 +102,9 @@ For further help see https://www.arkosjs.com/docs/core-concepts/authentication/s
               });
           });
 
-          const middlewareStack = getMiddlewareStack(useConfig);
+          const middlewareStack = getMiddlewareStack(useConfig, {
+            validation: false,
+          });
           const allHandlers = [...middlewareStack, ...handlers];
 
           return originalMethod.call(target, path, ...allHandlers);

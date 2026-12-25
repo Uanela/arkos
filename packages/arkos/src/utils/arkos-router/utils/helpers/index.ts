@@ -92,9 +92,11 @@ export function extractArkosRoutes(
 }
 
 export function getMiddlewareStack(
-  config: ArkosRouteConfig | Omit<ArkosRouteConfig, "path">
+  config: ArkosRouteConfig | Omit<ArkosRouteConfig, "path">,
+  options: { validation?: boolean } = {}
 ) {
   const middlewares = [];
+  const shouldValidate = options.validation !== false;
 
   if (config.authentication) middlewares.push(authService.authenticate);
 
@@ -140,12 +142,14 @@ export function getMiddlewareStack(
     middlewares.push(uploadManager.handleUpload(uploadConfig));
     middlewares.push(uploadManager.validateRequiredFiles(uploadConfig));
 
-    middlewares.push(validateRequestInputs(config as ArkosRouteConfig));
+    if (shouldValidate)
+      middlewares.push(validateRequestInputs(config as ArkosRouteConfig));
 
     middlewares.push(
       uploadManager.handlePostUpload(config.experimental.uploads)
     );
-  } else middlewares.push(validateRequestInputs(config as ArkosRouteConfig));
+  } else if (shouldValidate)
+    middlewares.push(validateRequestInputs(config as ArkosRouteConfig));
 
   return middlewares;
 }
