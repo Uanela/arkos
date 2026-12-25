@@ -15,7 +15,7 @@ Arkos now builds on Zod 4. OpenAPI generation uses `z.toJSONSchema(schema, { tar
 The bigger addition is a third validation resolver:
 
 ```ts title="arkos.config.ts"
-import { defineConfig } from "arkos";
+import { defineConfig } from "arkos/config";
 
 export default defineConfig({
   validation: {
@@ -63,8 +63,10 @@ You can also replace the flow with your own subclass and register it through the
 ```ts title="src/modules/auth/auth.service.ts"
 import { AuthService } from "arkos/services";
 
+type LoginParams = Parameters<AuthService["login"]>;
+
 class AppAuthService extends AuthService {
-  async login(input: any, queryOptions?: any) {
+  async login(input: LoginParams[0], queryOptions?: LoginParams[1]) {
     const result = await super.login(input, queryOptions);
 
     // audit log, extra claims, session bookkeeping...
@@ -100,11 +102,17 @@ The [Manual Usage guide](https://arkosjs.com/docs/core-concepts/authentication/a
 The same pattern applies to model services. Instead of spreading business logic across `beforeCreateOne` / `afterCreateOne` functions in a `.hooks.ts` file, you extend `BaseService` and register the instance on the router through `RouteHook.service`:
 
 ```ts title="src/modules/post/post.service.ts"
-import { BaseService } from "arkos/services";
+import { BaseService, ServiceBaseContext } from "arkos/services";
+import { Prisma } from "@/src/generated/prisma/client"; // or "@prisma/client"
 import CreatePostSchema from "./schemas/create-post.schema";
 
 class PostService extends BaseService<"post"> {
-  async createOne(data: CreatePostSchema, queryOptions?: any, context?: any) {
+  // @ts-expect-error See the TypeScript note in the Service Override docs
+  async createOne(
+    data: CreatePostSchema,
+    queryOptions?: Omit<Prisma.PostCreateArgs, "data">,
+    context?: ServiceBaseContext
+  ) {
     const slug = data.title.toLowerCase().replace(/\s+/g, "-");
 
     return super.createOne({ ...data, slug }, queryOptions, context);
@@ -207,13 +215,13 @@ A new `fileUpload.serving` option controls what the built-in `findFile` endpoint
 
 New projects scaffold `"registered"`, so a custom upload folder is not public by accident. Existing projects keep the `"all"` default.
 
-Images are also optimized with Sharp before the file reference reaches your request. The default output is WebP:
+Images are also optimized with Sharp before the file reference reaches your request. By default they are converted to WebP without resizing. `format`, `quality`, `width`, `height`, `resizeTo`, `fit`, and `withoutEnlargement` are configurable per route, or per field on `fields` uploads:
 
 ```ts
 image: { resizeTo: 800, quality: 80 }
 ```
 
-`format`, `quality`, `width`, `height`, `resizeTo`, `fit`, and `withoutEnlargement` are configurable per route, or per field on `fields` uploads.
+Set `image: { optimize: false }` to store the original file untouched.
 
 The [File Level Access Control guide](https://arkosjs.com/docs/core-concepts/authentication/advanced/file-level-access-control) has the full serving reference, and [How We Designed an Enterprise-Grade File Level Access Control](/blog/how-we-designed-enterprise-grade-file-level-access-control) walks through the design decisions behind the API.
 
@@ -257,7 +265,7 @@ Listeners, status, and emitters follow namespace changes and are cleaned up with
 
 1. **Zod 4 is required** when `validation.resolver` is `"zod"` or `"hybrid"`. Upgrade `zod` to 4.x; generated projects use `4.4.3`. `arkos dev` and `arkos start` throw on major versions below 4.
 2. **`zod-to-json-schema` is removed.** OpenAPI output now comes from `z.toJSONSchema`, so generated schemas may differ slightly. Review your `/api/docs` output if you depend on exact shapes.
-3. **Images default to WebP.** Uploaded images are re-encoded unless you pass `image.format`. The filename, extension, and URL change accordingly.
+3. **Images default to WebP.** Uploaded images are re-encoded to WebP unless you pass another `image.format`, or set `image: { optimize: false }` to keep the original. The filename, extension, and URL change accordingly.
 4. **`logout` requires an access token** on the HTTP route. Requests without one receive `401 UnauthenticatedLogout`.
 5. **Auth interceptor payloads no longer include `password`.** Sanitization moved into `AuthService`.
 6. **`.hooks.ts` is deprecated at runtime.** It still works in v1.8, with a warning.
