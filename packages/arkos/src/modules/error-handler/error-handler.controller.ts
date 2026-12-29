@@ -37,7 +37,7 @@ export default function errorHandler(
 
   if (process.env.ARKOS_BUILD === "true") delete error?.stack;
 
-  error = getHandledError(error);
+  error = getHandledError(error, req);
 
   const { message, ...rest } = error;
   if (process.env.ARKOS_BUILD !== "true")

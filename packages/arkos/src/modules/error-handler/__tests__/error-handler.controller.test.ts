@@ -353,7 +353,8 @@ describe("Error Handler Middleware", () => {
         );
 
         expect(handler).toHaveBeenCalledWith(
-          expect.objectContaining({ isOperational: true })
+          expect.objectContaining({ isOperational: true }),
+          ...(code === "P2003" ? [expect.anything()] : [])
         );
       }
     });
