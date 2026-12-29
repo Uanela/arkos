@@ -206,6 +206,137 @@ describe("Error Handlers", () => {
       );
       expect(result.isOperational).toBe(true);
     });
+
+    it("should describe a delete blocked by a referenced record and name the constraint", () => {
+      const err = {
+        name: "PrismaClientKnownRequestError",
+        code: "P2003",
+        message:
+          "Invalid `prisma.product.delete()` invocation:\n\nForeign key constraint violated on the constraint: `inventory-item-metrics_itemId_fkey`",
+        meta: {
+          modelName: "Product",
+          constraint: "inventory-item-metrics_itemId_fkey",
+        },
+      } as any;
+
+      const result =
+        errorHandlers.handleForeignKeyConstraintError(err);
+
+      expect(result.statusCode).toBe(409);
+      expect(result.code).toBe("RecordStillReferenced");
+      expect(result.message).toBe(
+        'Cannot delete this record because it is still referenced by "inventory-item-metrics_itemId_fkey".'
+      );
+    });
+
+    it("should accept the delete operation and strip the legacy (index) suffix", () => {
+      const err = {
+        meta: {
+          field_name: "FeedbackSource_fkey (index)",
+        },
+      } as any;
+
+      const result = errorHandlers.handleForeignKeyConstraintError(
+        err,
+        "delete"
+      );
+
+      expect(result.message).toBe(
+        'Cannot delete this record because it is still referenced by "FeedbackSource_fkey".'
+      );
+      expect(result.code).toBe("RecordStillReferenced");
+    });
+
+    it("should use the HTTP request method when the error has no operation text", () => {
+      const err = {
+        code: "P2003",
+        meta: {
+          constraint: "inventory-item-metrics_itemId_fkey",
+        },
+      } as any;
+
+      const result = errorHandlers.handleForeignKeyConstraintError(err, {
+        method: "DELETE",
+      });
+
+      expect(result.message).toBe(
+        'Cannot delete this record because it is still referenced by "inventory-item-metrics_itemId_fkey".'
+      );
+    });
+
+    it("should keep the create/update message and name the constraint", () => {
+      const err = {
+        code: "P2003",
+        message:
+          "Invalid `prisma.product.create()` invocation:\n\nForeign key constraint violated on the constraint: `inventory-item-metrics_itemId_fkey`",
+        meta: {
+          constraint: "inventory-item-metrics_itemId_fkey",
+        },
+      } as any;
+
+      const result = errorHandlers.handleForeignKeyConstraintError(err);
+
+      expect(result.code).toBe("ForeignKeyViolation");
+      expect(result.message).toBe(
+        'Foreign key constraint violation on "inventory-item-metrics_itemId_fkey". Ensure that the referenced record exists.'
+      );
+    });
+
+    it("should describe a delete without a constraint name without quoting anything", () => {
+      const err = {
+        message: "Invalid `prisma.product.delete()` invocation:",
+      } as any;
+
+      const result = errorHandlers.handleForeignKeyConstraintError(err);
+
+      expect(result.message).toBe(
+        "Cannot delete this record because it is still referenced by other records."
+      );
+    });
+
+    it("should always describe a driver adapter RestrictViolation as a delete", () => {
+      const err = {
+        name: "DriverAdapterError",
+        cause: {
+          kind: "RestrictViolation",
+          constraint: { index: "inventory-item-metrics_itemId_fkey" },
+        },
+      };
+
+      const result = errorHandlers.handleDriverAdapterError(err);
+
+      expect(result?.statusCode).toBe(409);
+      expect(result?.code).toBe("RecordStillReferenced");
+      expect(result?.message).toBe(
+        'Cannot delete this record because it is still referenced by "inventory-item-metrics_itemId_fkey".'
+      );
+    });
+
+    it("should classify a driver adapter ForeignKeyConstraintViolation by request method", () => {
+      const err = {
+        name: "DriverAdapterError",
+        cause: {
+          kind: "ForeignKeyConstraintViolation",
+          constraint: { index: "inventory-item-metrics_itemId_fkey" },
+        },
+      };
+
+      const createResult = errorHandlers.handleDriverAdapterError(err, {
+        method: "POST",
+      });
+      expect(createResult?.code).toBe("ForeignKeyViolation");
+      expect(createResult?.message).toContain(
+        "Ensure that the referenced record exists."
+      );
+
+      const deleteResult = errorHandlers.handleDriverAdapterError(err, {
+        method: "DELETE",
+      });
+      expect(deleteResult?.code).toBe("RecordStillReferenced");
+      expect(deleteResult?.message).toBe(
+        'Cannot delete this record because it is still referenced by "inventory-item-metrics_itemId_fkey".'
+      );
+    });
   });
 
   // Test for constraint failed error handler

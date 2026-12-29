@@ -79,9 +79,89 @@ export function handleUniqueConstraintError(err: any) {
   return new AppError(message, 409, "DuplicateRecords");
 }
 
-export function handleForeignKeyConstraintError(_: AppError) {
-  const message =
-    "Foreign key constraint violation. Ensure that the referenced record exists.";
+function firstConstraintValue(value: any): any {
+  if (value && typeof value === "object" && !Array.isArray(value))
+    return value.fields ?? value.index ?? value.name ?? value.constraint;
+  return value;
+}
+
+function resolveForeignKeyTarget(err: any): string | undefined {
+  const adapterConstraint = getDriverAdapterCause(err)?.constraint;
+  const raw = firstConstraintValue(
+    err?.meta?.constraint ??
+      err?.meta?.field_name ??
+      adapterConstraint?.index ??
+      adapterConstraint?.fields ??
+      err?.meta?.target
+  );
+
+  if (raw === undefined || raw === null) return undefined;
+
+  const names = (Array.isArray(raw) ? raw : [raw])
+    .map((name) =>
+      String(name)
+        .replace(/\s*\(index\)\s*$/i, "")
+        .trim()
+    )
+    .filter(Boolean);
+
+  return names.length
+    ? names.map((name) => `"${name}"`).join(", ")
+    : undefined;
+}
+
+function resolveForeignKeyOperation(
+  err: any,
+  operationOrRequest?: string | { method?: string }
+): string | undefined {
+  let operation: string | undefined;
+
+  if (typeof operationOrRequest === "string") operation = operationOrRequest;
+  else if (
+    operationOrRequest &&
+    typeof operationOrRequest === "object" &&
+    typeof operationOrRequest.method === "string"
+  )
+    operation = operationOrRequest.method;
+
+  if (!operation) operation = err?.meta?.operation || err?.operation;
+
+  if (!operation && typeof err?.message === "string") {
+    const match = err.message.match(
+      /prisma(?:\.[\w$]+)+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/i
+    );
+    if (match) operation = match[1];
+  }
+
+  if (
+    !operation &&
+    getDriverAdapterCause(err)?.kind === "RestrictViolation"
+  )
+    operation = "delete";
+
+  return operation?.toLowerCase();
+}
+
+export function handleForeignKeyConstraintError(
+  err: any,
+  operationOrRequest?: string | { method?: string }
+) {
+  const operation = resolveForeignKeyOperation(err, operationOrRequest);
+  const target = resolveForeignKeyTarget(err);
+  const isDelete =
+    operation?.includes("delete") ||
+    getDriverAdapterCause(err)?.kind === "RestrictViolation";
+
+  if (isDelete) {
+    const message = target
+      ? `Cannot delete this record because it is still referenced by ${target}.`
+      : "Cannot delete this record because it is still referenced by other records.";
+    return new AppError(message, 409, "RecordStillReferenced");
+  }
+
+  const message = target
+    ? `Foreign key constraint violation on ${target}. Ensure that the referenced record exists.`
+    : "Foreign key constraint violation. Ensure that the referenced record exists.";
   return new AppError(message, 409, "ForeignKeyViolation");
 }
 
@@ -139,15 +219,19 @@ export function handleNonExistingRecord(err: {
   );
 }
 
-export function handleDriverAdapterError(err: any): AppError | null {
+export function handleDriverAdapterError(
+  err: any,
+  operationOrRequest?: string | { method?: string }
+): AppError | null {
   const kind = getDriverAdapterCause(err)?.kind;
 
   switch (kind) {
     case "UniqueConstraintViolation":
       return handleUniqueConstraintError(err);
     case "ForeignKeyConstraintViolation":
+      return handleForeignKeyConstraintError(err, operationOrRequest);
     case "RestrictViolation":
-      return handleForeignKeyConstraintError(err);
+      return handleForeignKeyConstraintError(err, "delete");
     case "NullConstraintViolation":
       return handleConstraintFailedError(err);
     case "LengthMismatch":

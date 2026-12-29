@@ -2,7 +2,10 @@ import { MulterError } from "multer";
 import multerErrorHandler from "../utils/multer-error-handler";
 import * as errorControllerHelper from "../utils/error-handler.helpers";
 
-export function getHandledError(err: any): any {
+export function getHandledError(
+  err: any,
+  operationOrRequest?: string | { method?: string }
+): any {
   let error = err;
 
   switch (err.name) {
@@ -46,7 +49,10 @@ export function getHandledError(err: any): any {
       error = errorControllerHelper.handleUniqueConstraintError(err);
       break;
     case "P2003":
-      error = errorControllerHelper.handleForeignKeyConstraintError(err);
+      error = errorControllerHelper.handleForeignKeyConstraintError(
+        err,
+        operationOrRequest
+      );
       break;
     case "P2004":
       error = errorControllerHelper.handleConstraintFailedError(err);
@@ -69,7 +75,10 @@ export function getHandledError(err: any): any {
   }
 
   if (error === err) {
-    const adapterError = errorControllerHelper.handleDriverAdapterError(err);
+    const adapterError = errorControllerHelper.handleDriverAdapterError(
+      err,
+      operationOrRequest
+    );
     if (adapterError) error = adapterError;
   }
 
